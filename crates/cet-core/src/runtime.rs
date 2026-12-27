@@ -330,8 +330,7 @@ struct RemoteViewSession {
     /// Counts only. What was typed is never stored: it may be a password.
     input_events: u64,
     input_text_chars: u64,
-    window_start: Instant,
-    window_events: u32,
+    input_rate: InputRate,
     /// 最近一次取帧或注入输入。崩溃的查看端不会永远占着会话名额。
     last_used: Instant,
 }
@@ -370,6 +369,32 @@ impl RemoteViewSession {
 /// Input events a session may deliver per second. Enough for smooth pointer
 /// movement and fast typing, far too few to flood the OS event queue.
 const INPUT_EVENTS_PER_SECOND: u32 = 600;
+
+/// The last second of admitted batches, never the events themselves. Each
+/// accepted batch costs at least one unit, bounding the queue to 600 entries.
+#[derive(Default)]
+struct InputRate {
+    batches: VecDeque<(Instant, u32)>,
+    recent: u32,
+}
+
+impl InputRate {
+    fn admit(&mut self, now: Instant, count: u32) -> bool {
+        while let Some(&(at, size)) = self.batches.front() {
+            if now.saturating_duration_since(at) < Duration::from_secs(1) {
+                break;
+            }
+            self.batches.pop_front();
+            self.recent -= size;
+        }
+        if count == 0 || count > INPUT_EVENTS_PER_SECOND - self.recent {
+            return false;
+        }
+        self.batches.push_back((now, count));
+        self.recent += count;
+        true
+    }
+}
 
 /// 查看端断开后，会话在这么久没有活动就回收。
 const REMOTE_VIEW_IDLE: std::time::Duration = std::time::Duration::from_secs(300);
@@ -429,6 +454,7 @@ fn pty_status_to_value(status: cet_pty::SessionStatus) -> Value {
     }
 }
 pub struct LocalRuntime {
+    _probe_cache: cet_hw::ProbeCacheGuard,
     inner: Arc<Mutex<Inner>>,
     stop: Option<mpsc::Sender<()>>,
     worker: Option<JoinHandle<()>>,
@@ -927,7 +953,8 @@ fn describe_app_action(request: &AppUiActRequest) -> String {
 fn relocated_ios_pods(old: &Path, new: &Path) -> bool {
     fn container(path: &Path) -> Option<&Path> {
         let suffix = Path::new("Library/Application Support/cet/core/pods");
-        if !path.is_absolute() || !path.ends_with(suffix) {
+        // Parse the original iOS path, even on a Windows test host.
+        if !path.as_os_str().as_encoded_bytes().starts_with(b"/") || !path.ends_with(suffix) {
             return None;
         }
         let base = path.ancestors().nth(suffix.components().count())?;
@@ -1139,8 +1166,8 @@ impl LocalRuntime {
         } else {
             (None, None)
         };
-        cet_hw::start_background_probe(Some(root.to_path_buf()));
         Ok(Self {
+            _probe_cache: cet_hw::start_scoped_probe(root.to_path_buf()),
             inner,
             stop,
             worker,
@@ -2779,14 +2806,9 @@ impl Inner {
             );
         }
         let count = request.events.len() as u32;
-        if session.window_start.elapsed() >= Duration::from_secs(1) {
-            session.window_start = Instant::now();
-            session.window_events = 0;
-        }
-        if session.window_events.saturating_add(count) > INPUT_EVENTS_PER_SECOND {
+        if !session.input_rate.admit(session.last_used, count) {
             return CmdResult::err("rate_limited", "too many input events per second");
         }
-        session.window_events += count;
         let first = session.input_events == 0;
         let text_chars: u64 = request
             .events
@@ -4391,8 +4413,7 @@ impl Inner {
                         input: false,
                         input_events: 0,
                         input_text_chars: 0,
-                        window_start: Instant::now(),
-                        window_events: 0,
+                        input_rate: InputRate::default(),
                         last_used: Instant::now(),
                     },
                 );
@@ -5054,6 +5075,32 @@ fn tick_inner(shared: &Arc<Mutex<Inner>>) {
             let snapshot = i.snapshot();
             i.push(CoreEvent::Snapshot { snapshot });
         }
+    }
+}
+
+#[cfg(test)]
+mod input_rate_tests {
+    use super::{Duration, InputRate, Instant};
+
+    #[test]
+    fn crossing_a_second_does_not_restore_an_entire_burst() {
+        let start = Instant::now();
+        let at = |ms| start + Duration::from_millis(ms);
+        let mut rate = InputRate::default();
+        assert!(rate.admit(start, 1));
+        for _ in 0..9 {
+            assert!(rate.admit(at(990), 64));
+        }
+        assert!(rate.admit(at(999), 23));
+        assert!(!rate.admit(at(1000), 64));
+        assert!(rate.admit(at(1000), 1));
+        assert!(!rate.admit(at(1989), 1));
+        for _ in 0..9 {
+            assert!(rate.admit(at(1990), 64));
+        }
+        assert!(!rate.admit(at(1990), 1));
+        assert!(rate.admit(at(2990), 1));
+        assert_eq!(rate.recent, 1);
     }
 }
 

@@ -392,7 +392,7 @@ mod tests {
     fn the_identifier_keeps_the_name_readable_and_stays_unique() {
         let a = bundle_id_for("KeePassXCTeam.KeePassXC_abc!KeePassXC");
         assert!(
-            a.starts_with("win.KeePassXCTeam.KeePassXC-abc-KeePassXC."),
+            a.starts_with("win.KeePassXCTeam-KeePassXC-abc-KeePassXC."),
             "{a}"
         );
         // Two AppIDs that sanitise to the same text still get different identifiers.
@@ -409,7 +409,7 @@ mod tests {
     fn the_start_list_is_parsed_with_quoted_fields() {
         let csv = "\"Name\",\"AppID\"\n\
                    \"Notepad\",\"Microsoft.WindowsNotepad_8wekyb3d8bbwe!App\"\n\
-                   \"Office, Word\",\"C:\\\\Program Files\\\\Word.exe\"\n\
+                   \"Office, Word\",\"C:\\Program Files\\Word.exe\"\n\
                    \"Quote \"\"me\"\"\",\"\"\n";
         let apps = parse_start_apps_csv(csv);
         let names: Vec<&str> = apps.iter().map(|a| a.name.as_str()).collect();

@@ -368,7 +368,12 @@ impl ResumeImport {
             }
             Err(error) => return Err(io_error(error)),
         }
-        File::open(&object)
+        // FlushFileBuffers requires write access on Windows. Never truncate
+        // or recreate the object we just published and verified.
+        OpenOptions::new()
+            .read(true)
+            .write(cfg!(windows))
+            .open(&object)
             .map_err(io_error)?
             .sync_all()
             .map_err(io_error)?;

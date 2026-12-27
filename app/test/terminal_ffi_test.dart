@@ -97,9 +97,11 @@ void main() {
 
   test('the shell has a home, a path and a UTF-8 locale', () async {
     final s = await shell();
+    // The PTY may echo input before the shell runs it. Only the output
+    // contains the joined marker, even when each read returns a single line.
     type(
       s,
-      'echo "HOME=\$HOME"; echo "LANG=\$LANG"; command -v ls >/dev/null && echo has-ls',
+      'echo "HOME=\$HOME"; echo "LANG=\$LANG"; command -v ls >/dev/null && echo has-"ls"',
     );
     await eventually(() => screen(s).contains('has-ls'), why: screen(s));
     final text = screen(s);
@@ -110,7 +112,7 @@ void main() {
 
   test('non-ASCII text survives the whole round trip', () async {
     final s = await shell();
-    type(s, "printf '你好，终端 ✓\\n'");
+    type(s, "printf '你好，%s ✓\\n' '终端'");
     await eventually(() => screen(s).contains('你好，终端 ✓'), why: screen(s));
     expect(screen(s), isNot(contains('�')));
   }, skip: skip);
@@ -144,7 +146,7 @@ void main() {
 
   test('a finished shell is reported as ended, with its last output', () async {
     final s = await shell();
-    type(s, 'echo bye-bye; exit');
+    type(s, 'echo bye-"bye"; exit');
     await eventually(
       () => s.phase == SessionPhase.ended,
       why: 'phase=${s.phase}',
@@ -165,8 +167,8 @@ void main() {
     final a = await shell();
     final b = await shell();
     expect(a.remoteId, isNot(b.remoteId));
-    type(a, 'echo only-in-a');
-    type(b, 'echo only-in-b');
+    type(a, 'echo only-in-"a"');
+    type(b, 'echo only-in-"b"');
     await eventually(
       () => screen(a).contains('only-in-a') && screen(b).contains('only-in-b'),
       why: '${screen(a)}\n---\n${screen(b)}',

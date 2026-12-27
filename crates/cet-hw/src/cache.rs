@@ -2,6 +2,7 @@ use crate::DeviceProfile;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
+use std::sync::Mutex;
 use sysinfo::System;
 
 pub fn load_or_probe(
@@ -9,6 +10,16 @@ pub fn load_or_probe(
     now_ms: i64,
     ttl_ms: i64,
     probe: impl FnOnce() -> DeviceProfile,
+) -> DeviceProfile {
+    load_or_probe_scoped(dir, now_ms, ttl_ms, probe, &Mutex::new(true))
+}
+
+pub(crate) fn load_or_probe_scoped(
+    dir: &Path,
+    now_ms: i64,
+    ttl_ms: i64,
+    probe: impl FnOnce() -> DeviceProfile,
+    open: &Mutex<bool>,
 ) -> DeviceProfile {
     let path = dir.join("hw-profile.json");
     let mut system = System::new();
@@ -26,7 +37,11 @@ pub fn load_or_probe(
     }
 
     let profile = probe();
-    if fs::create_dir_all(dir).is_ok()
+    // Keep the lock until rename completes. A concurrent shutdown either
+    // cancels this write or returns only after it has finished.
+    let active = open.lock().unwrap_or_else(|e| e.into_inner());
+    if *active
+        && fs::create_dir_all(dir).is_ok()
         && let Ok(bytes) = serde_json::to_vec(&profile)
     {
         let temporary = dir.join(format!("hw-profile.json.{}.tmp", std::process::id()));
@@ -118,6 +133,27 @@ mod tests {
         .unwrap();
         let loaded = load_or_probe(dir.path(), 2000, 1000, || profile(current_total(), 2000));
         assert_eq!(loaded.mem.total_bytes, current_total());
+    }
+
+    #[test]
+    fn closing_the_cache_during_a_probe_does_not_recreate_the_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("runtime");
+        fs::create_dir(&root).unwrap();
+        let open = Mutex::new(true);
+        let result = load_or_probe_scoped(
+            &root,
+            100,
+            1000,
+            || {
+                *open.lock().unwrap() = false;
+                fs::remove_dir(&root).unwrap();
+                profile(current_total(), 100)
+            },
+            &open,
+        );
+        assert_eq!(result.probed_at_ms, 100);
+        assert!(!root.exists());
     }
 
     #[test]

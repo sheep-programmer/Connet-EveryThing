@@ -2008,7 +2008,8 @@ fn peer_device_profiles_require_a_hosting_cluster_credential() {
             node_id: runtime.snapshot().nodes[0].id.clone(),
             name: "tenant-pod".into(),
             location: "managed".into(),
-            tier: cet_api::IsolationTier::T2,
+            // The credential test needs a tenant Pod, not a native driver.
+            tier: cet_api::IsolationTier::T1,
             quota_gb: 1.0,
             net: cet_api::NetPolicy::None,
         }),

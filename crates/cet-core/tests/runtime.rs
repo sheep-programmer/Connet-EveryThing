@@ -1209,7 +1209,7 @@ fn terminal_pty_lifecycle_approval_and_scope() {
         .result
     };
     let spec = TerminalOpenSpec {
-        program: "/bin/sh".into(),
+        program: if cfg!(windows) { "cmd.exe" } else { "/bin/sh" }.into(),
         args: vec![],
         cwd: None,
         cols: 80,
@@ -1304,7 +1304,11 @@ fn terminal_pty_lifecycle_approval_and_scope() {
             command: Command::TerminalWrite {
                 request: TerminalWriteRequest {
                     session_id: session_id.clone(),
-                    data_base64: base64::prelude::BASE64_STANDARD.encode(b"printf tenant-ok\\n\n"),
+                    data_base64: base64::prelude::BASE64_STANDARD.encode(if cfg!(windows) {
+                        "echo tenant-^ok\r"
+                    } else {
+                        "printf 'tenant-%s\\n' ok\n"
+                    }),
                 },
             },
         },

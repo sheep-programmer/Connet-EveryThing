@@ -427,8 +427,12 @@ class FfiCore implements JsonCore {
     if (!_closed) _tick(_handle);
   }
 
+  Future<void>? _disposing;
+
   @override
-  Future<void> dispose() async {
+  Future<void> dispose() => _disposing ??= _disposeNative();
+
+  Future<void> _disposeNative() async {
     _timer?.cancel();
     if (!_closed) {
       final h = _handle;

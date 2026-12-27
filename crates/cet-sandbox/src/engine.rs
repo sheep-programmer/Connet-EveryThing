@@ -461,6 +461,9 @@ mod tests {
     #[test]
     fn the_tier_name_is_stable() {
         assert_eq!(ENGINE_SANDBOX_NAME, "T2-Engine");
-        assert!(engine_sandbox_supported(), "本机是 Linux 或 macOS");
+        assert_eq!(
+            engine_sandbox_supported(),
+            cfg!(any(target_os = "linux", target_os = "macos"))
+        );
     }
 }
