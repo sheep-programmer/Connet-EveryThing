@@ -23,17 +23,12 @@ pub fn memory_bandwidth_gbps(budget: Duration, available_bytes: u64) -> Option<f
     }
     let len = usize::try_from(buffer_bytes / 4).ok()?;
     let started = Instant::now();
-    let mut a = allocate(len)?;
-    let mut b = allocate(len)?;
-    let mut c = allocate(len)?;
-    b.fill(1.0);
-    c.fill(2.0);
-    if started.elapsed() >= budget {
-        return None;
-    }
+    let deadline = started.checked_add(budget)?;
+    let mut a = allocate(len, 0.0, deadline)?;
+    let b = allocate(len, 1.0, deadline)?;
+    let c = allocate(len, 2.0, deadline)?;
     let threads = thread_count().min(len);
     let chunk = len.div_ceil(threads);
-    let deadline = started + budget;
     let mut round = || {
         thread::scope(|scope| {
             let mut workers = Vec::new();
@@ -146,10 +141,20 @@ pub fn f32_gflops(budget: Duration) -> Option<f64> {
     median(samples)
 }
 
-fn allocate(len: usize) -> Option<Vec<f32>> {
+fn allocate(len: usize, initial: f32, deadline: Instant) -> Option<Vec<f32>> {
+    if Instant::now() >= deadline {
+        return None;
+    }
     let mut values = Vec::new();
     values.try_reserve_exact(len).ok()?;
-    values.resize(len, 0.0);
+    // Check while touching pages. Even a small probe budget must cover setup,
+    // including the first write to each of the three buffers.
+    while values.len() < len {
+        if Instant::now() >= deadline {
+            return None;
+        }
+        values.resize((values.len() + 16 * 1024).min(len), initial);
+    }
     Some(values)
 }
 
@@ -171,6 +176,15 @@ fn median(mut samples: Vec<f64>) -> Option<f64> {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn buffer_setup_observes_deadlines_and_initializes_the_tail() {
+        assert!(allocate(32, 1.0, Instant::now()).is_none());
+        let size = 16 * 1024 + 1;
+        let data = allocate(size, 2.0, Instant::now() + Duration::from_secs(1)).unwrap();
+        assert_eq!(data.len(), size);
+        assert!(data.iter().all(|&value| value == 2.0));
+    }
 
     #[test]
     fn a_budget_consumed_by_warmup_does_not_start_a_measured_round() {

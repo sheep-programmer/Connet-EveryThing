@@ -164,6 +164,7 @@ mod probe_tests {
 
     #[test]
     fn probe_device_fills_every_section_on_a_fake_machine() {
+        let _guard = crate::bench::bench_lock();
         let profile = probe_device(&FakeRunner, &EmptySysfs, ProbeBudget::default(), 1234);
         assert!(profile.cpu.logical_threads >= 1);
         assert!(profile.mem.total_bytes > 0);
@@ -176,6 +177,7 @@ mod probe_tests {
     #[cfg(unix)]
     #[test]
     fn vendor_commands_receive_only_the_remaining_total_budget() {
+        let _guard = crate::bench::bench_lock();
         struct RecordingRunner {
             timeout: std::sync::Mutex<Option<Duration>>,
         }
@@ -207,6 +209,7 @@ mod probe_tests {
 
     #[test]
     fn a_hanging_vendor_command_does_not_blow_the_budget() {
+        let _guard = crate::bench::bench_lock();
         struct HangingRunner;
         impl CommandRunner for HangingRunner {
             fn run(

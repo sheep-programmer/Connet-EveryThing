@@ -202,8 +202,8 @@ impl HttpGateway {
     async fn handle(&self, mut stream: TcpStream) -> Result<()> {
         let request = match tokio::time::timeout(IO_TIMEOUT, read_request(&mut stream)).await {
             Ok(Ok(request)) => request,
-            Ok(Err(error)) => return write_error(&mut stream, 400, &error.to_string(), None).await,
-            Err(_) => return write_error(&mut stream, 408, "请求读取超时", None).await,
+            Ok(Err(error)) => return reject_request(&mut stream, 400, &error.to_string()).await,
+            Err(_) => return reject_request(&mut stream, 408, "请求读取超时").await,
         };
         let identity = match self.authenticate(request.credential.as_deref()) {
             Ok(identity) => identity,
@@ -447,6 +447,29 @@ async fn collect(
 
 fn usage_json(usage: GenerationUsage) -> Value {
     json!({"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens})
+}
+
+// Dropping a socket with unread input can reset the connection before the
+// client sees the rejection. Send EOF first, then discard a bounded tail.
+// Never parse another request or allocate from a rejected Content-Length.
+async fn reject_request(stream: &mut TcpStream, status: u16, message: &str) -> Result<()> {
+    write_error(stream, status, message, None).await?;
+    let _ = tokio::time::timeout(Duration::from_millis(200), async {
+        stream.shutdown().await?;
+        let mut scratch = [0u8; 2048];
+        let mut remaining = MAX_HEADER_BYTES;
+        while remaining > 0 {
+            let size = remaining.min(scratch.len());
+            let read = stream.read(&mut scratch[..size]).await?;
+            if read == 0 {
+                break;
+            }
+            remaining -= read;
+        }
+        Ok::<_, std::io::Error>(())
+    })
+    .await;
+    Ok(())
 }
 
 async fn read_request(stream: &mut TcpStream) -> Result<Request> {

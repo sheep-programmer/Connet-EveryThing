@@ -342,7 +342,10 @@ fn the_child_gets_a_usable_fixed_environment_and_inherits_nothing() {
         "leaked variables {unexpected:?} in:\n{text}"
     );
     for required in ["TERM", "COLORTERM", "LANG", "PATH", "HOME", "USER"] {
-        assert!(names.contains(required), "{required} missing in:\n{text}");
+        assert!(
+            names.contains(required),
+            "{required} missing from {names:?}"
+        );
     }
     assert!(text.contains("TERM=xterm-256color"));
     assert!(
@@ -380,6 +383,44 @@ fn unsupported_targets_fail_closed() {
         PtyHost::new(HostConfig::default()),
         Err(PtyError::Unsupported)
     ));
+}
+
+// ConPTY can prepend cursor instructions and a title change to any line.
+// Interpret those in the assertions only. Keep unknown sequences visible.
+fn conpty_text(output: &str) -> String {
+    let mut text = String::new();
+    let mut rest = output;
+    while let Some((prefix, tail)) = rest.split_once('\x1b') {
+        text.push_str(prefix);
+        if let Some(csi) = tail.strip_prefix('[')
+            && let Some(end) = csi.find(|c: char| ('@'..='~').contains(&c))
+        {
+            rest = &csi[end + 1..];
+            continue;
+        }
+        if let Some(title) = tail.strip_prefix("]0;")
+            && let Some((_, after)) = title
+                .split_once('\x07')
+                .or_else(|| title.split_once("\x1b\\"))
+        {
+            rest = after;
+            continue;
+        }
+        text.push('\x1b');
+        rest = tail;
+    }
+    text.push_str(rest);
+    text
+}
+
+#[test]
+fn conpty_presentation_does_not_mask_environment_names_or_paths() {
+    let output = "\x1b[?9001h\x1b[2J\x1b[HC:\\Users\\test\n\x1b]0;cmd.exe\x07\x1b[?25hPATH=bin\n\x1b[MCARGO_TEST=visible";
+    assert_eq!(
+        conpty_text(output),
+        "C:\\Users\\test\nPATH=bin\nCARGO_TEST=visible"
+    );
+    assert_eq!(conpty_text("\x1b[?25"), "\x1b[?25");
 }
 
 /// Windows terminals on ConPTY. These need a real Windows host (CI runs them on
@@ -519,6 +560,7 @@ mod conpty {
         let host = host();
         let id = host.open(shell("cmd.exe", &["/c", "cd"])).unwrap();
         let (text, _) = run_to_end(&host, id, WAIT);
+        let text = conpty_text(&text);
         let profile = std::env::var("USERPROFILE").unwrap();
         assert!(
             text.lines()
@@ -535,6 +577,7 @@ mod conpty {
         let host = host();
         let id = host.open(shell("cmd.exe", &["/c", "set"])).unwrap();
         let (text, _) = run_to_end(&host, id, WAIT);
+        let text = conpty_text(&text);
         let names: std::collections::BTreeSet<String> = text
             .lines()
             .filter_map(|line| line.split_once('=').map(|(name, _)| name.to_uppercase()))
@@ -550,9 +593,12 @@ mod conpty {
         allowed.insert("COLORTERM".into());
         allowed.insert("PROMPT".into());
         let unexpected: Vec<_> = names.difference(&allowed).collect();
-        assert!(unexpected.is_empty(), "leaked {unexpected:?} in:\n{text}");
+        assert!(unexpected.is_empty(), "unexpected names: {unexpected:?}");
         for required in ["SYSTEMROOT", "PATH", "COLORTERM", "USERPROFILE"] {
-            assert!(names.contains(required), "{required} missing in:\n{text}");
+            assert!(
+                names.contains(required),
+                "{required} missing from {names:?}"
+            );
         }
         host.close(id).unwrap();
     }
