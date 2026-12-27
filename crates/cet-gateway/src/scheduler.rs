@@ -1154,6 +1154,9 @@ fn reconcile_active(shared: &Shared, active: &mut BTreeMap<u64, Active>, revisio
     }
     drop(state);
     for (active, error) in removed {
+        // The caller may retry as soon as the terminal event is observed.
+        // Finish releasing the old sequence before sending that event.
+        release(&active);
         if let Some(error) = error {
             fail(
                 shared,
@@ -1170,7 +1173,6 @@ fn reconcile_active(shared: &Shared, active: &mut BTreeMap<u64, Active>, revisio
                 active.generated.len() as u32,
             );
         }
-        release(&active);
     }
     shared.wake.notify_all();
 }

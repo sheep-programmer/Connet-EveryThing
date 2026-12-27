@@ -410,6 +410,12 @@ struct TerminalOwner {
     approval_id: Option<String>,
 }
 
+struct ExecutingJob {
+    id: String,
+    pod: String,
+    started: Instant,
+}
+
 pub(crate) struct Inner {
     state: State,
     store: Store,
@@ -417,7 +423,7 @@ pub(crate) struct Inner {
     metrics: Collector,
     events: VecDeque<CoreEvent>,
     fault: Option<String>,
-    executing: Option<(String, String)>,
+    executing: Option<ExecutingJob>,
     staging: Staging,
     pty: Option<cet_pty::PtyHost>,
     terminal_owners: BTreeMap<String, TerminalOwner>,
@@ -881,11 +887,21 @@ fn create_credential(dir: &Dir, name: &str, value: &str) -> Result<String> {
 
 #[cfg(not(unix))]
 fn create_credential(dir: &Dir, name: &str, value: &str) -> Result<String> {
+    // Never expose an empty or partially written credential. Publish without
+    // overwriting a concurrent winner, using the same directory handle.
+    let suffix = cet_auth::secret()?;
+    let temporary = format!(".{name}.tmp-{}", &suffix[..16]);
     let mut options = cap_std::fs::OpenOptions::new();
     options.write(true).create_new(true);
-    let mut file = dir.open_with(name, &options)?;
-    file.write_all(value.as_bytes())?;
-    file.sync_all()?;
+    let mut file = dir.open_with(&temporary, &options)?;
+    let written = file
+        .write_all(value.as_bytes())
+        .and_then(|_| file.sync_all());
+    drop(file);
+    let published = written.and_then(|_| dir.hard_link(&temporary, dir, name));
+    let cleanup = dir.remove_file(&temporary);
+    published.context("publish credential atomically")?;
+    cleanup?;
     Ok(value.to_owned())
 }
 
@@ -4530,7 +4546,7 @@ impl Inner {
     fn destroy_pod(&mut self, pod_id: &str) -> Result<()> {
         let pod = self.pod(pod_id)?.clone();
         ensure!(
-            !self.executing.as_ref().is_some_and(|(_, p)| p == pod_id),
+            !self.executing.as_ref().is_some_and(|job| job.pod == pod_id),
             "wait for native process termination before destroying Pod"
         );
         ensure!(
@@ -4689,7 +4705,7 @@ impl Inner {
             if self
                 .executing
                 .as_ref()
-                .is_some_and(|(_, pod)| *pod == capsule.pod_id)
+                .is_some_and(|job| job.pod == capsule.pod_id)
             {
                 continue;
             }
@@ -4754,9 +4770,8 @@ fn metrics_event(i: &mut Inner, pods: Vec<PodMetrics>) -> CoreEvent {
         let snapshot = i.snapshot();
         i.push(CoreEvent::Snapshot { snapshot });
     }
-    // Running jobs keep their elapsed time in `state` (the execution thread
-    // refreshes it every 250 ms), so the metrics tick can report real
-    // progress instead of waiting for the final snapshot.
+    // Measure on the metrics tick, independently of the native sampler. The
+    // job may have crossed a second boundary since its last resource reading.
     let jobs: Vec<JobProgress> = i
         .state
         .tasks
@@ -4764,7 +4779,11 @@ fn metrics_event(i: &mut Inner, pods: Vec<PodMetrics>) -> CoreEvent {
         .filter(|t| t.job.state.is_active())
         .map(|t| JobProgress {
             id: t.job.id.clone(),
-            elapsed_s: t.job.elapsed_s,
+            elapsed_s: i
+                .executing
+                .as_ref()
+                .filter(|job| job.id == t.job.id && t.job.state == JobState::Running)
+                .map_or(t.job.elapsed_s, |job| job.started.elapsed().as_secs()),
             progress: t.job.progress,
         })
         .collect();
@@ -4845,7 +4864,12 @@ fn tick_inner(shared: &Arc<Mutex<Inner>>) {
                     t.spec.clone(),
                     t.native.clone(),
                 );
-                i.executing = Some((work.0.clone(), work.1.clone()));
+                let started = Instant::now();
+                i.executing = Some(ExecutingJob {
+                    id: work.0.clone(),
+                    pod: work.1.clone(),
+                    started,
+                });
                 if let Some(pod) = i.state.pods.iter_mut().find(|p| p.id == work.1) {
                     pod.state = PodState::Busy;
                 }
@@ -4872,13 +4896,12 @@ fn tick_inner(shared: &Arc<Mutex<Inner>>) {
                 }
                 let snapshot = i.snapshot();
                 i.push(CoreEvent::Snapshot { snapshot });
-                Some(work)
+                Some((work, started))
             }
             None => None,
         }
     };
-    if let Some((id, pod_id, spec, native)) = work {
-        let started = std::time::Instant::now();
+    if let Some(((id, pod_id, spec, native), started)) = work {
         let result: Result<(bool, Value)> = catch_unwind(AssertUnwindSafe(|| {
             if let Some(spec) = native {
                 let setup = shared
