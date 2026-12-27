@@ -29,6 +29,13 @@ fn read_all(host: &PtyHost, id: cet_pty::SessionId, until: &str) -> String {
 
 #[test]
 fn shells_started_concurrently_inherit_only_their_own_terminal() {
+    // Reproduce a host inherited descriptor independently of the CI runner.
+    // Keep it open in the parent until all child processes have exited.
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    let file = std::fs::File::open("/dev/null").unwrap();
+    let fd = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_DUPFD, 142) };
+    assert!(fd >= 142);
+    let inherited = unsafe { OwnedFd::from_raw_fd(fd) };
     let host = Arc::new(PtyHost::new(HostConfig::default()).expect("PTY host"));
     let started = Instant::now();
     let workers: Vec<_> = (0..6)
@@ -68,6 +75,10 @@ fn shells_started_concurrently_inherit_only_their_own_terminal() {
     assert!(
         leaked.is_empty(),
         "a shell inherited descriptors {leaked:?} from another session"
+    );
+    assert_eq!(
+        unsafe { libc::fcntl(inherited.as_raw_fd(), libc::F_GETFD) },
+        0
     );
     assert!(started.elapsed() < Duration::from_secs(120));
 }

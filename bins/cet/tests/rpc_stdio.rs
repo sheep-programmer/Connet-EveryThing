@@ -112,7 +112,7 @@ fn lost_write_response_is_not_replayed_after_a_warm_stdio_query() {
             .arg("rpc-stdio")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::inherit())
             .spawn()
             .unwrap(),
     );

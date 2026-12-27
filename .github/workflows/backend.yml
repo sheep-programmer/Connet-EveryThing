@@ -43,13 +43,19 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Build macOS native process helper
         if: runner.os == 'macOS'
-        run: cargo build --locked -p cet-sandbox --bin cet-native-helper
+        shell: bash
+        run: |
+          cargo build --locked -p cet-sandbox --bin cet-native-helper
+          # Cargo can place test binaries in per-package build directories.
+          helper="$GITHUB_WORKSPACE/target/debug/cet-native-helper"
+          test -x "$helper"
+          echo "CET_NATIVE_HELPER=$helper" >> "$GITHUB_ENV"
       - name: Require native sandbox execution and boundary checks
         if: runner.os != 'Windows'
         env:
           CET_REQUIRE_NATIVE_TESTS: '1'
         run: cargo test --locked -p cet-sandbox native::tests::boundary_execution_denial_timeout_and_cancel -- --exact --nocapture
-      - run: cargo test --locked --workspace
+      - run: cargo test --locked --workspace --no-fail-fast
       - run: cargo build --locked -p cet -p cetd -p cet-ffi
       - run: python scripts/smoke-backend.py
       - run: python scripts/smoke-pairing.py

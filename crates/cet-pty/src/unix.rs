@@ -107,7 +107,7 @@ pub(super) fn ensure_supported() -> Result<(), PtyError> {
     Ok(())
 }
 
-/// Serialises the stretch between `forkpty` and marking the new master close-on-exec.
+/// Protect both the startup pipe and the PTY master until marked close-on-exec.
 static SPAWN_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 // Profilers and signal handlers in the embedding runtime can interrupt poll.
@@ -164,6 +164,28 @@ pub(super) fn spawn(command: &CommandSpec, size: TerminalSize) -> Result<Spawned
         ws_xpixel: 0,
         ws_ypixel: 0,
     };
+    let _spawning = SPAWN_GATE.lock().unwrap_or_else(|e| e.into_inner());
+    // A GUI host or build runner may itself have inherited non-CLOEXEC files.
+    // List them before fork, without allocating or traversing directories in
+    // the child. Linux normally marks the full range atomically instead.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    let host_fds = {
+        let dir = if cfg!(target_os = "linux") {
+            "/proc/self/fd"
+        } else {
+            "/dev/fd"
+        };
+        let mut fds = Vec::new();
+        for entry in std::fs::read_dir(dir).map_err(PtyError::Io)? {
+            let name = entry.map_err(PtyError::Io)?.file_name();
+            if let Some(fd) = name.to_str().and_then(|n| n.parse::<i32>().ok())
+                && fd > libc::STDERR_FILENO
+            {
+                fds.push(fd);
+            }
+        }
+        fds
+    };
     // exec 状态管道：子进程写、父进程读。两端都在 fork 前创建，fork 后各自关掉
     // 不需要的一端；exec 成功会让写端自动关闭（CLOEXEC），父进程读到 EOF。
     let mut exec_error_pipe = [0i32; 2];
@@ -184,10 +206,6 @@ pub(super) fn spawn(command: &CommandSpec, size: TerminalSize) -> Result<Spawned
     }
     let (exec_error_read, exec_error_write) = (exec_error_pipe[0], exec_error_pipe[1]);
     let mut master = -1;
-    // `forkpty` returns the master without close-on-exec, and it is only marked below. A session
-    // opened by another thread in that gap would fork a child that keeps this master open for
-    // good, so one spawn at a time covers the gap.
-    let _spawning = SPAWN_GATE.lock().unwrap_or_else(|e| e.into_inner());
     let pid = unsafe {
         libc::forkpty(
             &mut master,
@@ -218,6 +236,27 @@ pub(super) fn spawn(command: &CommandSpec, size: TerminalSize) -> Result<Spawned
                 libc::_exit(127);
             }
         };
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        {
+            #[cfg(target_os = "linux")]
+            let marked = unsafe {
+                libc::syscall(
+                    libc::SYS_close_range,
+                    3u32,
+                    u32::MAX,
+                    libc::CLOSE_RANGE_CLOEXEC,
+                ) == 0
+            };
+            #[cfg(target_os = "macos")]
+            let marked = false;
+            if !marked {
+                for &fd in &host_fds {
+                    if fd != exec_error_write {
+                        unsafe { libc::close(fd) };
+                    }
+                }
+            }
+        }
         if let Some(cwd) = cwd.as_ref()
             && unsafe { libc::chdir(cwd.as_ptr()) } != 0
         {
