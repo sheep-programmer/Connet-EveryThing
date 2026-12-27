@@ -27,7 +27,7 @@ CHUNKS_PER_REQUEST = 4
 
 
 def cli(args, *, ok=True, stdin=None):
-    process = subprocess.run([str(CET), *map(str, args)], input=stdin, text=True,
+    process = subprocess.run([str(CET), *map(str, args)], input=stdin, encoding='utf-8',
                              capture_output=True, timeout=90)
     if ok and process.returncode:
         # stdout can contain token delivery; never dump it on errors.
@@ -90,7 +90,7 @@ def mcp(args, calls, *, writes=False):
     process = subprocess.run([str(CET), *map(str, args), 'mcp',
                               *(['--allow-writes'] if writes else [])],
                              input=''.join(json.dumps(m) + '\n' for m in messages),
-                             text=True, capture_output=True, timeout=90)
+                             encoding='utf-8', capture_output=True, timeout=90)
     if process.returncode:
         raise RuntimeError(process.stderr)
     return [json.loads(line) for line in process.stdout.splitlines()]
@@ -107,7 +107,7 @@ def main():
         tmp = Path(temporary)
         root = tmp / 'runtime'
         key = tmp / 'client.key'
-        public = subprocess.check_output([str(CET), 'keygen', str(key)], text=True).strip()
+        public = subprocess.check_output([str(CET), 'keygen', str(key)], encoding='utf-8').strip()
         with (tmp / 'daemon.log').open('w') as log:
             def start():
                 process = subprocess.Popen([str(DAEMON), '--data-dir', str(root), '--listen',
@@ -115,7 +115,7 @@ def main():
                     stdout=log, stderr=log)
                 try:
                     wait_for(lambda: (root / 'mesh-address.json').is_file()
-                        and json.loads((root / 'daemon.json').read_text())['pid'] == process.pid, process)
+                        and json.loads((root / 'daemon.json').read_text(encoding='utf-8'))['pid'] == process.pid, process)
                 except BaseException:
                     stop(process)
                     raise

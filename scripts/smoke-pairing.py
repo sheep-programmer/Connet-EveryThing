@@ -21,7 +21,7 @@ def stop(process):
 
 def pair_denied(args, message=None):
     result = subprocess.run([str(CET), *map(str, args)], capture_output=True,
-                            text=True, timeout=45)
+                            encoding='utf-8', timeout=45)
     assert result.returncode != 0
     if message:
         assert message in result.stderr, 'pair failed for an unexpected reason'
@@ -74,7 +74,7 @@ def main():
         tmp = Path(temporary)
         public = {}
         for name in ['invited', 'other', 'stranger', 'lan', 'friend']:
-            public[name] = subprocess.check_output([str(CET), 'keygen', str(tmp / f'{name}.key')], text=True).strip()
+            public[name] = subprocess.check_output([str(CET), 'keygen', str(tmp / f'{name}.key')], encoding='utf-8').strip()
         root = tmp / 'host'
         base = ['--data-dir', root]
         with (tmp / 'daemon.log').open('w') as log:
@@ -82,7 +82,7 @@ def main():
                 daemon = subprocess.Popen([str(DAEMON), '--data-dir', str(root), '--listen',
                     '127.0.0.1:0', '--mesh', '--lan', '--allow-peer', public['other']], stdout=log, stderr=log)
                 wait_for(lambda: (root / 'mesh-address.json').exists() and
-                    json.loads((root / 'daemon.json').read_text())['pid'] == daemon.pid, daemon)
+                    json.loads((root / 'daemon.json').read_text(encoding='utf-8'))['pid'] == daemon.pid, daemon)
                 # Probe listener; address file generation follows daemon.json.
                 wait_for(lambda: execute([*base, 'info'])['ok'], daemon)
                 return daemon
@@ -94,10 +94,10 @@ def main():
                 ticket = tmp / 'invite.json'
                 result = execute([*base, 'approve', approval, '--save-invite', ticket])
                 assert 'invitation' not in result['data']
-                offer = json.loads(ticket.read_text())
+                offer = json.loads(ticket.read_text(encoding='utf-8'))
                 assert offer['invitation']['peer_id'] == public['invited']
                 wrong = subprocess.run([str(CET), 'pair', str(ticket), '--key', str(tmp / 'other.key'),
-                    '--output', str(tmp / 'wrong')], capture_output=True, text=True, timeout=15)
+                    '--output', str(tmp / 'wrong')], capture_output=True, encoding='utf-8', timeout=15)
                 assert wrong.returncode != 0 and not (tmp / 'wrong').exists()
                 output = tmp / 'client'
                 pair = ['pair', ticket, '--key', tmp / 'invited.key', '--output', output]
@@ -135,9 +135,9 @@ def main():
                 execute([*base, 'approve', replacement_approval, '--save-invite', replacement])
                 pair_denied(['pair', replacement, *pair[2:]], 'different pairing')
                 assert (output / 'worker.token').read_bytes() == token_before
-                replacement_id = json.loads(replacement.read_text())['invitation']['id']
+                replacement_id = json.loads(replacement.read_text(encoding='utf-8'))['invitation']['id']
                 execute([*base, 'revoke-invite', replacement_id])
-                config = json.loads((output / 'connections.json').read_text())
+                config = json.loads((output / 'connections.json').read_text(encoding='utf-8'))
                 assert Path(config['connections'][0]['token_file']).samefile(output / 'worker.token')
                 remote = ['--peer', root / 'mesh-address.json', '--mesh-key', tmp / 'invited.key',
                     '--token-file', output / 'worker.token']
@@ -150,7 +150,7 @@ def main():
                 # Authenticated but unpaired identities cannot reach regular RPC.
                 stranger = subprocess.run([str(CET), '--peer', str(root / 'mesh-address.json'),
                     '--mesh-key', str(tmp / 'stranger.key'), '--token-file', str(output / 'worker.token'),
-                    'workspace'], capture_output=True, text=True, timeout=45)
+                    'workspace'], capture_output=True, encoding='utf-8', timeout=45)
                 assert stranger.returncode != 0
                 assert execute([*base, 'pairings'])['data']['invitations'][0]['active'] is True
                 stop(daemon)
@@ -159,15 +159,15 @@ def main():
                 assert execute([*remote, 'workspace'])['data']['access']['pod_id'] == pod
                 execute([*base, 'revoke-invite', offer['invitation']['id']])
                 assert execute([*base, 'pairings'])['data']['invitations'][0]['active'] is False
-                denied = subprocess.run([str(CET), *map(str, remote), 'workspace'], capture_output=True, text=True, timeout=45)
+                denied = subprocess.run([str(CET), *map(str, remote), 'workspace'], capture_output=True, encoding='utf-8', timeout=45)
                 assert denied.returncode != 0
                 # Reuse the new public address, with the original invitation, to verify revocation.
-                offer['server'] = json.loads((root / 'mesh-address.json').read_text())
+                offer['server'] = json.loads((root / 'mesh-address.json').read_text(encoding='utf-8'))
                 ticket.write_text(json.dumps(offer), encoding='utf-8')
                 # Refresh only the address fixture, so the retry reaches the server
                 # rather than stopping at the intentional config-conflict check.
                 (output / 'host-address.json').write_text(json.dumps(offer['server']), encoding='utf-8')
-                denied = subprocess.run([str(CET), *map(str, pair)], capture_output=True, text=True, timeout=45)
+                denied = subprocess.run([str(CET), *map(str, pair)], capture_output=True, encoding='utf-8', timeout=45)
                 assert denied.returncode != 0 and 'pairing denied' in denied.stderr
                 assert (output / 'worker.token').read_bytes() == token_before
                 assert execute([*base, 'audit'])['data']['verified']
@@ -186,7 +186,7 @@ def main():
                     '--peer', str(root / 'mesh-address.json'),
                     '--key', str(tmp / 'invited.key'),
                     '--output', str(code_output)],
-                    capture_output=True, text=True, timeout=45)
+                    capture_output=True, encoding='utf-8', timeout=45)
                 assert code_pair.returncode == 0, code_pair.stderr
                 # 复用生成的凭据访问 workspace，确认短码兑换得到有效授权。
                 code_remote = ['--peer', code_output / 'host-address.json',
@@ -201,7 +201,7 @@ def main():
                     '--peer', str(root / 'mesh-address.json'),
                     '--key', str(tmp / 'invited.key'),
                     '--output', str(code_output)],
-                    capture_output=True, text=True, timeout=45)
+                    capture_output=True, encoding='utf-8', timeout=45)
                 assert retry.returncode == 0, retry.stderr
                 assert json.loads(retry.stdout)['data']['replayed'] is True
                 assert (code_output / 'worker.token').read_bytes() == token_before
@@ -212,7 +212,7 @@ def main():
                     '--peer', str(root / 'mesh-address.json'),
                     '--key', str(tmp / 'invited.key'),
                     '--output', str(replay_output)],
-                    capture_output=True, text=True, timeout=45)
+                    capture_output=True, encoding='utf-8', timeout=45)
                 assert replay.returncode != 0 and 'pairing denied' in replay.stderr
                 assert execute([*base, 'audit'])['data']['verified']
 
@@ -226,7 +226,7 @@ def main():
                     str(CET), 'pair', '--code', made['short_code'],
                     '--peer', str(root / 'mesh-address.json'),
                     '--key', str(tmp / 'friend.key'), '--output', str(friend_out)],
-                    capture_output=True, text=True, timeout=45)
+                    capture_output=True, encoding='utf-8', timeout=45)
                 assert joined.returncode == 0, joined.stderr
                 friend = ['--peer', friend_out / 'host-address.json',
                           '--mesh-key', tmp / 'friend.key',
@@ -240,11 +240,11 @@ def main():
                 wait_for(lambda: made['pod_id'] not in json.dumps(
                     execute([*base, 'workspace'])['data']['snapshot']['nodes']), daemon, timeout=20)
                 gone = subprocess.run([str(CET), *map(str, friend), 'workspace'],
-                                      capture_output=True, text=True, timeout=45)
+                                      capture_output=True, encoding='utf-8', timeout=45)
                 assert gone.returncode != 0, 'friend must lose access when the capsule expires'
                 trail = root / 'capsule-audit.jsonl'
                 execute([*base, 'export-audit', str(trail)])
-                assert 'capsule.expired' in trail.read_text()
+                assert 'capsule.expired' in trail.read_text(encoding='utf-8')
                 print('PASS: share capsule — one approval, scoped friend access, self-destructs on schedule')
 
                 # 局域网发现：不交换地址文件，只给节点公钥。--lan 让客户端按公钥在
@@ -266,7 +266,7 @@ def main():
                 if lan_skipped:
                     print('SKIP: LAN discovery (disabled or blocked)')
                 else:
-                    host_id = json.loads((root / 'mesh-address.json').read_text())['id']
+                    host_id = json.loads((root / 'mesh-address.json').read_text(encoding='utf-8'))['id']
                     lan_approval = execute([*base, 'invite', 'lan-viewer', '--peer-id', public['lan']])['data']['approval_id']
                     lan_code = execute([*base, 'approve', lan_approval])['data']['short_code']
                     lan_output = tmp / 'lan-paired'
@@ -274,11 +274,11 @@ def main():
                         str(CET), '--lan', 'pair', '--code', lan_code,
                         '--peer-id', host_id, '--key', str(tmp / 'lan.key'),
                         '--output', str(lan_output)],
-                        capture_output=True, text=True, timeout=60)
+                        capture_output=True, encoding='utf-8', timeout=60)
                     assert lan_pair.returncode == 0, lan_pair.stderr
-                    saved = json.loads((lan_output / 'connections.json').read_text())
+                    saved = json.loads((lan_output / 'connections.json').read_text(encoding='utf-8'))
                     assert saved['connections'][0]['lan'] is True
-                    address = json.loads((lan_output / 'host-address.json').read_text())
+                    address = json.loads((lan_output / 'host-address.json').read_text(encoding='utf-8'))
                     assert address['id'] == host_id and not address.get('addrs'), address
                     lan_remote = ['--lan', '--peer', lan_output / 'host-address.json',
                                   '--mesh-key', tmp / 'lan.key',
@@ -286,7 +286,7 @@ def main():
                     assert execute([*lan_remote, 'workspace'])['data']['access']['role'] == 'viewer'
                     # 没有 --lan 的客户端无法仅凭公钥找到节点（不依赖任何组播）。
                     no_lan = subprocess.run([str(CET), *map(str, lan_remote[1:]), 'workspace'],
-                        capture_output=True, text=True, timeout=60)
+                        capture_output=True, encoding='utf-8', timeout=60)
                     assert no_lan.returncode != 0
                     assert execute([*base, 'audit'])['data']['verified']
             finally:

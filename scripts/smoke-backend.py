@@ -19,7 +19,7 @@ DAEMON = REPO / 'target' / 'debug' / ('cetd' + SUFFIX)
 
 
 def execute(args, *, ok=True, stdin=None):
-    p = subprocess.run([str(CET), *map(str, args)], input=stdin, text=True,
+    p = subprocess.run([str(CET), *map(str, args)], input=stdin, encoding='utf-8',
                        capture_output=True, timeout=45)
     if ok and p.returncode:
         try:
@@ -51,7 +51,7 @@ def main():
         tmp = Path(temporary)
         root = tmp / 'runtime'
         key = tmp / 'client.key'
-        public = subprocess.check_output([str(CET), 'keygen', str(key)], text=True).strip()
+        public = subprocess.check_output([str(CET), 'keygen', str(key)], encoding='utf-8').strip()
         with (tmp / 'daemon.log').open('w') as log:
             daemon = subprocess.Popen([str(DAEMON), '--data-dir', str(root), '--listen',
                                        '127.0.0.1:0', '--tick-ms', '250', '--mesh',
@@ -178,7 +178,7 @@ def main():
                 ]
                 mcp = subprocess.run([str(CET), *map(str, base), '--token-file', str(viewer_file), 'mcp'],
                                      input=''.join(json.dumps(m) + '\n' for m in messages),
-                                     text=True, capture_output=True, timeout=20, check=True)
+                                     encoding='utf-8', capture_output=True, timeout=20, check=True)
                 replies = [json.loads(line) for line in mcp.stdout.splitlines()]
                 assert len(replies) == 8
                 assert all(t['annotations']['readOnlyHint'] for t in replies[1]['result']['tools'])
@@ -196,7 +196,7 @@ def main():
                 messages[-1]['params'] = {'name': 'workspace_get', 'arguments': {}}
                 tenant_mcp = subprocess.run([str(CET), *map(str, tenant_remote), 'mcp'],
                                            input=''.join(json.dumps(m) + '\n' for m in messages),
-                                           text=True, capture_output=True, timeout=45, check=True)
+                                           encoding='utf-8', capture_output=True, timeout=45, check=True)
                 tenant_replies = [json.loads(line) for line in tenant_mcp.stdout.splitlines()]
                 scoped = json.loads(tenant_replies[-1]['result']['content'][0]['text'])['data']
                 assert scoped['access'] == {'role': 'tenant', 'pod_id': pod}
@@ -219,7 +219,7 @@ def main():
                 sub = subprocess.run([
                     str(CET), *map(str, base), '--token-file', str(owner_token), 'mcp'],
                     input=''.join(json.dumps(m) + '\n' for m in sub_messages),
-                    text=True, capture_output=True, timeout=30, check=True)
+                    encoding='utf-8', capture_output=True, timeout=30, check=True)
                 sub_replies = [json.loads(line) for line in sub.stdout.splitlines() if line.strip()]
                 updates = [r for r in sub_replies
                            if r.get('method') == 'notifications/resources/updated']
@@ -236,7 +236,7 @@ def main():
                         {'jsonrpc': '2.0', 'id': 3, 'method': 'resources/unsubscribe',
                          'params': {'uri': 'cet://query/events'}},
                     ]),
-                    text=True, capture_output=True, timeout=30, check=True)
+                    encoding='utf-8', capture_output=True, timeout=30, check=True)
                 unsub_replies = [json.loads(line) for line in unsub.stdout.splitlines() if line.strip()]
                 assert any(r.get('id') == 3 and r.get('result') == {} for r in unsub_replies), unsub_replies
 
@@ -278,7 +278,7 @@ def main():
                     status_mcp = subprocess.run([
                         str(CET), *map(str, tenant_remote), 'mcp'],
                         input=''.join(json.dumps(m) + '\n' for m in status_messages),
-                        text=True, capture_output=True, timeout=45, check=True)
+                        encoding='utf-8', capture_output=True, timeout=45, check=True)
                     status_reply = json.loads(status_mcp.stdout.splitlines()[-1])
                     assert status_reply['result']['isError'] is False
                     close_messages = [messages[0], messages[1],
@@ -288,7 +288,7 @@ def main():
                     close_mcp = subprocess.run([
                         str(CET), *map(str, tenant_remote), 'mcp', '--allow-writes'],
                         input=''.join(json.dumps(m) + '\n' for m in close_messages),
-                        text=True, capture_output=True, timeout=45, check=True)
+                        encoding='utf-8', capture_output=True, timeout=45, check=True)
                     close_reply = json.loads(close_mcp.stdout.splitlines()[-1])
                     assert close_reply['result']['isError'] is False
                     assert execute([
@@ -365,7 +365,7 @@ def main():
                                            ok=False)['ok'] is False
                             trail = root / 'input-audit.jsonl'
                             execute([*base, 'export-audit', str(trail)])
-                            audit = trail.read_text()
+                            audit = trail.read_text(encoding='utf-8')
                             assert '"remote_input"' in audit and 'closed' in audit
                             assert '"started"' in audit
                             print('PASS: remote QUIC input needs its own approval, is scoped, bounded and audited')
@@ -389,7 +389,7 @@ def main():
                             'memory_mb': 128, 'network': 'none'}}}
                     mcp = subprocess.run([str(CET), *map(str, native_remote), 'mcp', '--allow-writes'],
                                          input=''.join(json.dumps(m) + '\n' for m in messages),
-                                         text=True, capture_output=True, timeout=45, check=True)
+                                         encoding='utf-8', capture_output=True, timeout=45, check=True)
                     replies = [json.loads(line) for line in mcp.stdout.splitlines()]
                     assert replies[-1]['result']['isError'] is False
                     approval = json.loads(replies[-1]['result']['content'][0]['text'])['data']['approval_id']
@@ -401,7 +401,7 @@ def main():
                     print('T2 unavailable (fail-closed):', info['sandbox']['reason'])
                 execute([*base, 'revoke-token', viewer['data']['id']])
                 assert execute([*remote, 'status'], ok=False)['error']['code'] == 'unauthorized'
-                address = json.loads((root / 'daemon.json').read_text())['listen']
+                address = json.loads((root / 'daemon.json').read_text(encoding='utf-8'))['listen']
                 host, port = address.rsplit(':', 1)
                 with socket.create_connection((host, int(port)), timeout=3) as stream:
                     stream.sendall(struct.pack('!I', 2 * 1024 * 1024 + 1))
@@ -416,7 +416,7 @@ def main():
             restarted = subprocess.Popen([str(DAEMON), '--data-dir', str(root), '--listen',
                                           '127.0.0.1:0'], stdout=log, stderr=log)
             try:
-                wait_for(lambda: json.loads((root / 'daemon.json').read_text())['pid'] == restarted.pid, restarted)
+                wait_for(lambda: json.loads((root / 'daemon.json').read_text(encoding='utf-8'))['pid'] == restarted.pid, restarted)
                 assert execute([*base, 'read', pod, 'hello.txt'])['data']['content'] == 'durable hello'
                 assert execute([*base, 'output', job])['data']['output']['value'] == 42
                 durable_io = execute([*base, 'output', io_job])['data']
