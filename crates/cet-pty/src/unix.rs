@@ -110,6 +110,31 @@ pub(super) fn ensure_supported() -> Result<(), PtyError> {
 /// Serialises the stretch between `forkpty` and marking the new master close-on-exec.
 static SPAWN_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+// Profilers and signal handlers in the embedding runtime can interrupt poll.
+// Keep one deadline across interruptions so signals cannot extend startup.
+fn wait_for_exec(
+    timeout: Duration,
+    mut poll: impl FnMut(i32) -> io::Result<bool>,
+) -> io::Result<()> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            break;
+        }
+        match poll(remaining.as_millis().clamp(1, i32::MAX as u128) as i32) {
+            Ok(true) => return Ok(()),
+            Ok(false) => break,
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::TimedOut,
+        "child exec timed out",
+    ))
+}
+
 pub(super) fn spawn(command: &CommandSpec, size: TerminalSize) -> Result<SpawnedPty, PtyError> {
     let program = CString::new(command.program.as_os_str().as_bytes())
         .map_err(|_| PtyError::InvalidCommand("program contains NUL"))?;
@@ -186,7 +211,10 @@ pub(super) fn spawn(command: &CommandSpec, size: TerminalSize) -> Result<Spawned
         let report = |code: i32| -> ! {
             unsafe {
                 let bytes = code.to_ne_bytes();
-                libc::write(exec_error_write, bytes.as_ptr().cast(), bytes.len());
+                while libc::write(exec_error_write, bytes.as_ptr().cast(), bytes.len()) < 0
+                    && io::Error::last_os_error().raw_os_error() == Some(libc::EINTR)
+                {
+                }
                 libc::_exit(127);
             }
         };
@@ -202,88 +230,52 @@ pub(super) fn spawn(command: &CommandSpec, size: TerminalSize) -> Result<Spawned
             report(io::Error::last_os_error().raw_os_error().unwrap_or(0));
         }
     }
-    // 父进程：关闭写端后读管道。读不到字节说明 exec 成功（写端随 exec 关闭）。
-    // 用 poll 加一个上限：正常 exec 会在微秒级关闭写端，但如果子进程卡在
-    // 不可中断的 exec 路径上（例如网络文件系统），不能让 open 无限期挂住。
+    // EOF means exec closed the write end. A failed exec writes one atomic
+    // errno record. Never hand out a live session after a broken handshake.
     unsafe { libc::close(exec_error_write) };
-    {
-        let mut event = libc::pollfd {
-            fd: exec_error_read,
-            events: libc::POLLIN,
-            revents: 0,
+    let owned = unsafe { OwnedFd::from_raw_fd(master) };
+    let mut pipe = unsafe { std::fs::File::from_raw_fd(exec_error_read) };
+    let mut handshake = || -> Result<(), PtyError> {
+        use std::io::Read;
+        wait_for_exec(Duration::from_secs(5), |timeout| {
+            let mut event = libc::pollfd {
+                fd: pipe.as_raw_fd(),
+                events: libc::POLLIN,
+                revents: 0,
+            };
+            let ready = unsafe { libc::poll(&mut event, 1, timeout) };
+            if ready < 0 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(ready > 0)
+        })
+        .map_err(PtyError::Io)?;
+        let mut bytes = [0u8; 4];
+        let count = loop {
+            match pipe.read(&mut bytes) {
+                Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+                result => break result.map_err(PtyError::Io)?,
+            }
         };
-        // 5 秒：远大于正常 exec，又不会让调用方误以为挂死。
-        let ready = unsafe { libc::poll(&mut event, 1, 5_000) };
-        if ready < 0 {
-            let error = io::Error::last_os_error();
-            unsafe {
-                libc::close(exec_error_read);
-            }
-            let _ = unsafe { libc::kill(pid, libc::SIGKILL) };
-            let mut status = 0;
-            unsafe { libc::waitpid(pid, &mut status, 0) };
-            let owned = unsafe { OwnedFd::from_raw_fd(master) };
-            drop(owned);
-            return Err(PtyError::Io(error));
+        if count == 0 {
+            return set_nonblocking(&owned);
         }
-        if ready == 0 {
-            // 超时：exec 状态未知。杀掉子进程并报错，绝不返回一个状态不明的会话。
-            unsafe {
-                libc::close(exec_error_read);
-                libc::kill(pid, libc::SIGKILL);
-            }
-            let mut status = 0;
-            unsafe { libc::waitpid(pid, &mut status, 0) };
-            let owned = unsafe { OwnedFd::from_raw_fd(master) };
-            drop(owned);
+        if count != bytes.len() {
             return Err(PtyError::Io(io::Error::new(
-                io::ErrorKind::TimedOut,
-                "child did not finish exec within 5s",
+                io::ErrorKind::UnexpectedEof,
+                "incomplete exec status",
             )));
         }
-    }
-    let mut errno_bytes = [0u8; 4];
-    let mut filled = 0usize;
-    loop {
-        let read = unsafe {
-            libc::read(
-                exec_error_read,
-                errno_bytes[filled..].as_mut_ptr().cast(),
-                errno_bytes.len() - filled,
-            )
-        };
-        if read == 0 {
-            break;
-        }
-        if read < 0 {
-            let error = io::Error::last_os_error();
-            if error.kind() == io::ErrorKind::Interrupted {
-                continue;
-            }
-            unsafe { libc::close(exec_error_read) };
-            let _ = io::Error::last_os_error();
-            return Err(PtyError::Io(error));
-        }
-        filled += read as usize;
-        if filled == errno_bytes.len() {
-            break;
-        }
-    }
-    unsafe { libc::close(exec_error_read) };
-    if filled == errno_bytes.len() {
-        // exec 失败：回收子进程并明确报错，不留会话。
-        let mut status = 0;
-        unsafe { libc::waitpid(pid, &mut status, 0) };
-        let owned = unsafe { OwnedFd::from_raw_fd(master) };
-        drop(owned);
-        let errno = i32::from_ne_bytes(errno_bytes);
-        return Err(PtyError::SpawnFailed {
+        Err(PtyError::SpawnFailed {
             program: command.program.to_string_lossy().into_owned(),
-            reason: spawn_reason(errno),
-        });
+            reason: spawn_reason(i32::from_ne_bytes(bytes)),
+        })
+    };
+    if let Err(error) = handshake() {
+        unsafe { libc::kill(pid, libc::SIGKILL) };
+        let _ = wait_for_child(pid);
+        return Err(error);
     }
-    let owned = unsafe { OwnedFd::from_raw_fd(master) };
-    set_nonblocking(&owned)?;
     Ok(SpawnedPty {
         master: owned.into(),
         control: (),
@@ -485,13 +477,12 @@ fn terminate_and_reap_pid(pid: i32) {
 
 fn waitpid_nohang(pid: i32) -> Option<i32> {
     let mut status = 0;
-    let result = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
-    if result == pid {
-        Some(status)
-    } else if result == 0 {
-        None
-    } else {
-        Some(status)
+    loop {
+        let result = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
+        if result < 0 && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted {
+            continue;
+        }
+        return (result != 0).then_some(status);
     }
 }
 
@@ -523,5 +514,43 @@ fn status_of(status: i32) -> SessionStatus {
         }
     } else {
         SessionStatus::IoError
+    }
+}
+
+#[cfg(test)]
+mod startup_tests {
+    use super::*;
+
+    #[test]
+    fn exec_wait_retries_only_signals() {
+        let mut calls = 0;
+        wait_for_exec(Duration::from_secs(5), |ms| {
+            assert!((1..=5000).contains(&ms));
+            calls += 1;
+            if calls == 1 {
+                return Err(io::Error::from_raw_os_error(libc::EINTR));
+            }
+            Ok(true)
+        })
+        .unwrap();
+        assert_eq!(calls, 2);
+        let err = wait_for_exec(Duration::from_secs(5), |_| {
+            Err(io::ErrorKind::BrokenPipe.into())
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::BrokenPipe);
+    }
+
+    #[test]
+    fn exec_wait_stops_at_original_deadline_after_interruption() {
+        let mut calls = 0;
+        let err = wait_for_exec(Duration::from_millis(10), |_| {
+            calls += 1;
+            assert_eq!(calls, 1);
+            std::thread::sleep(Duration::from_millis(15));
+            Err(io::ErrorKind::Interrupted.into())
+        })
+        .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::TimedOut);
     }
 }

@@ -306,10 +306,12 @@ mod tests {
     use super::*;
 
     fn scratch() -> (tempfile::TempDir, EngineSandboxSpec) {
+        #[cfg(unix)]
         use std::os::unix::fs::PermissionsExt;
         let root = tempfile::TempDir::new().unwrap();
         let work = root.path().join("work");
         std::fs::create_dir(&work).unwrap();
+        #[cfg(unix)]
         std::fs::set_permissions(&work, std::fs::Permissions::from_mode(0o700)).unwrap();
         let store = root.path().join("models");
         std::fs::create_dir(&store).unwrap();
@@ -358,6 +360,7 @@ mod tests {
         assert!(validate(&spec).is_err(), "二进制不存在必须拒绝");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_world_writable_work_directory_is_refused() {
         use std::os::unix::fs::PermissionsExt;

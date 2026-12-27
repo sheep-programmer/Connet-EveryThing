@@ -9,6 +9,7 @@
 
 use std::process::ExitCode;
 
+#[cfg(unix)]
 use cet_engine::{PROVIDER_PROTOCOL, ProviderHost, ProviderListener, socket_path};
 
 fn main() -> ExitCode {
@@ -72,12 +73,14 @@ fn restrict_socket(path: &std::path::Path) -> Result<(), String> {
         .map_err(|error| format!("无法收紧套接字权限：{error}"))
 }
 
+#[cfg(unix)]
 struct Args {
     store: std::path::PathBuf,
     socket: Option<std::path::PathBuf>,
     stage_id: u64,
 }
 
+#[cfg(unix)]
 impl Args {
     fn parse() -> Result<Self, String> {
         use clap::{Arg, Command};

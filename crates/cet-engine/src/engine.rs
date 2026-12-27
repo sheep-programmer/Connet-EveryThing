@@ -75,7 +75,11 @@ pub struct StageHandle {
 pub(crate) enum StageKind {
     // 远端句柄很小，本地状态很大；装箱避免每个句柄都为本地状态预留空间。
     Local(Box<LocalStage>),
-    Remote { slot: u64, loaded_bytes: u64 },
+    #[cfg(unix)]
+    Remote {
+        slot: u64,
+        loaded_bytes: u64,
+    },
 }
 
 pub(crate) struct LocalStage {
@@ -93,6 +97,7 @@ impl StageHandle {
         }
     }
 
+    #[cfg(unix)]
     pub(crate) fn remote(spec: StageSpec, slot: u64, loaded_bytes: u64) -> Self {
         Self {
             spec,
@@ -107,6 +112,7 @@ impl StageHandle {
     pub fn loaded_bytes(&self) -> u64 {
         match &self.kind {
             StageKind::Local(stage) => stage.weights.loaded_bytes(),
+            #[cfg(unix)]
             StageKind::Remote { loaded_bytes, .. } => *loaded_bytes,
         }
     }
@@ -115,6 +121,7 @@ impl StageHandle {
         match &self.kind {
             StageKind::Local(stage) => stage.weights.contains(name),
             // 权重在提供者进程里，宿主无从得知；如实回答「不知道」。
+            #[cfg(unix)]
             StageKind::Remote { .. } => false,
         }
     }
@@ -122,6 +129,7 @@ impl StageHandle {
     pub fn has_store_pin(&self) -> bool {
         match &self.kind {
             StageKind::Local(stage) => !stage.pin.manifest_id().is_empty(),
+            #[cfg(unix)]
             StageKind::Remote { .. } => false,
         }
     }
@@ -130,6 +138,7 @@ impl StageHandle {
     pub(crate) fn local_stage(&self) -> Result<&LocalStage> {
         match &self.kind {
             StageKind::Local(stage) => Ok(stage),
+            #[cfg(unix)]
             StageKind::Remote { .. } => Err(EngineError::invalid(
                 "这个句柄属于进程外后端，进程内引擎不能直接操作它",
             )),
@@ -139,12 +148,14 @@ impl StageHandle {
     pub(crate) fn local_stage_mut(&mut self) -> Result<&mut LocalStage> {
         match &mut self.kind {
             StageKind::Local(stage) => Ok(stage),
+            #[cfg(unix)]
             StageKind::Remote { .. } => Err(EngineError::invalid(
                 "这个句柄属于进程外后端，进程内引擎不能直接操作它",
             )),
         }
     }
 
+    #[cfg(unix)]
     pub(crate) fn remote_slot(&self) -> Result<u64> {
         match &self.kind {
             StageKind::Remote { slot, .. } => Ok(*slot),

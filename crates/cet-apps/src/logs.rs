@@ -3,7 +3,7 @@
 //! so no per-app configuration is needed. Lines are redacted before they leave here,
 //! and they are data for the caller, never instructions.
 
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use anyhow::bail;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,7 @@ pub const MAX_LOG_LINES: usize = 500;
 pub const JOURNAL_SCAN_LINES: usize = 5000;
 /// Reading the log store is bounded in time and in bytes, whatever the app logs.
 /// Android 驱动直接调 `logcat -d`（本身不阻塞），用不到这个超时。
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 const LOG_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -104,6 +104,7 @@ pub fn journal_args(executable: &str, since_unix: u64, limit: usize) -> Result<V
 
 /// Turn raw log text into the lines the caller gets: filtered, redacted, newest last,
 /// capped at `limit`.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "android", test))]
 pub fn finish(raw: &str, options: &LogOptions) -> (Vec<String>, bool) {
     let needle = options.contains.as_ref().map(|t| t.to_lowercase());
     let matching: Vec<String> = raw
@@ -180,6 +181,7 @@ fn exec_words(exec: &str) -> Vec<String> {
     words
 }
 
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "android", test))]
 const SECRET_KEYS: &[&str] = &[
     "password",
     "passwd",
@@ -206,6 +208,7 @@ const SECRET_KEYS: &[&str] = &[
 /// Mask secrets that show up in log text: `key=value` and `key: value` pairs for common
 /// secret names (quoted values are masked to their closing quote), `Bearer` tokens, and
 /// tokens with well-known prefixes. Key names stay readable so the reader knows what was hidden.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "android", test))]
 pub fn redact(line: &str) -> String {
     // ASCII lowercasing keeps byte offsets identical to `line`.
     let lower = line.to_ascii_lowercase();
@@ -281,6 +284,7 @@ pub fn redact(line: &str) -> String {
 
 /// End of the value starting at `start`: the closing quote when the value was quoted,
 /// otherwise the next whitespace, quote, comma, semicolon or ampersand.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "android", test))]
 fn value_end(line: &str, start: usize, quote: Option<u8>) -> usize {
     if let Some(q) = quote {
         return line[start..]
@@ -297,12 +301,12 @@ fn value_end(line: &str, start: usize, quote: Option<u8>) -> usize {
 }
 
 /// Keep at most this many bytes of the newest output; older bytes are read and dropped.
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 const KEEP_BYTES: usize = 4 * 1024 * 1024;
 
 /// Run a log reader with a time limit. Its output is drained to the end, so the child
 /// never blocks on a full pipe, and only the newest `KEEP_BYTES` are returned.
-#[cfg(not(target_os = "android"))]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub fn run_capped(program: &str, args: &[String]) -> Result<String> {
     use std::io::Read;
     use std::process::{Command, Stdio};

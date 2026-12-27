@@ -376,6 +376,14 @@ pub(super) fn ui_act(target: &UiTarget, action: &UiAction) -> Result<()> {
     act(&tree, target, action)
 }
 
+pub(super) fn front_app() -> Result<super::FrontApp> {
+    anyhow::bail!("Windows 暂不支持读取前台应用")
+}
+
+pub(super) fn app_logs(_bundle_id: &str, _options: &super::LogOptions) -> Result<super::AppLogs> {
+    anyhow::bail!("Windows 暂不支持读取应用日志")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -425,12 +433,4 @@ mod tests {
         assert!(!title_matches("Calculator", "Notepad"));
         assert!(!title_matches("anything", ""));
     }
-}
-
-pub(super) fn front_app() -> Result<super::FrontApp> {
-    anyhow::bail!("Windows 暂不支持读取前台应用")
-}
-
-pub(super) fn app_logs(_bundle_id: &str, _options: &super::LogOptions) -> Result<super::AppLogs> {
-    anyhow::bail!("Windows 暂不支持读取应用日志")
 }

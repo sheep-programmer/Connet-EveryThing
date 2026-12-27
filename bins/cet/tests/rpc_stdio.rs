@@ -81,12 +81,14 @@ fn lost_write_response_is_not_replayed_after_a_warm_stdio_query() {
     });
     let secret = cet_net::SecretKey::generate();
     let root = TestDir(std::env::temp_dir().join(format!("cet-stdio-{}", secret.public())));
-    let mut directory = std::fs::DirBuilder::new();
+    let directory = std::fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let directory = {
         use std::os::unix::fs::DirBuilderExt;
+        let mut directory = directory;
         directory.mode(0o700);
-    }
+        directory
+    };
     directory.create(&root.0).unwrap();
     let peer = root.0.join("peer.json");
     let key = root.0.join("identity.key");

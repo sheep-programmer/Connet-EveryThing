@@ -16,8 +16,6 @@
 //! macOS 不采集麦克风，也不回退到输入设备或生成静音占位。
 
 use anyhow::Result;
-#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "android")))]
-use anyhow::bail;
 #[cfg(any(target_os = "linux", target_os = "android", test))]
 use anyhow::{Context, bail, ensure};
 #[cfg(any(target_os = "linux", target_os = "android"))]
@@ -63,8 +61,10 @@ impl AudioClip {
     /// 峰值绝对值（0..=32768）。用于「这段到底有没有声音」的判断。
     pub fn peak(&self) -> u32 {
         self.pcm
-            .chunks_exact(2)
-            .map(|pair| u32::from(i16::from_le_bytes([pair[0], pair[1]]).unsigned_abs()))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&pair| u32::from(i16::from_le_bytes(pair).unsigned_abs()))
             .max()
             .unwrap_or(0)
     }
@@ -402,7 +402,7 @@ fn macos_status_reason(status: i32) -> &'static str {
 
 #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "android")))]
 fn native_capture(_seconds: u32) -> Result<AudioClip> {
-    bail!("声音采集在当前平台不可用")
+    anyhow::bail!("声音采集在当前平台不可用")
 }
 
 #[cfg(test)]
@@ -445,7 +445,6 @@ mod tests {
         );
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
     fn wav(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
         let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
         let mut out = Vec::new();
@@ -466,7 +465,6 @@ mod tests {
         out
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
     #[test]
     fn a_valid_wav_yields_format_and_pcm() {
         let bytes = wav(44100, 2, &[0, 100, -100, 32767]);
@@ -475,7 +473,6 @@ mod tests {
         assert_eq!(pcm.len(), 8);
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
     #[test]
     fn malformed_wav_is_refused_not_silently_emptied() {
         assert!(parse_wav(b"not a wav at all").is_err());
@@ -490,7 +487,6 @@ mod tests {
         assert!(parse_wav(&bytes).is_err());
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
     #[test]
     fn only_sixteen_bit_pcm_is_accepted() {
         let mut bytes = wav(44100, 2, &[0, 0]);

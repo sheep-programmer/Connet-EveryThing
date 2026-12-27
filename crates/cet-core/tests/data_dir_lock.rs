@@ -2,13 +2,14 @@
 //! threads in the same process are spawning child processes (fork), which briefly inherit
 //! every open descriptor, including a just-released lock file.
 
+#![cfg(unix)]
+
 use cet_pty::{CommandSpec, HostConfig, OpenRequest, PtyHost};
 use cet_storage::Store;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-#[cfg(unix)]
 #[test]
 fn reopening_a_data_directory_survives_concurrent_forks() {
     let stop = Arc::new(AtomicBool::new(false));

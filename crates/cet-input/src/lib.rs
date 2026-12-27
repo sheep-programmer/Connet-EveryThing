@@ -32,20 +32,16 @@ pub fn authorization_epoch() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
     static STATE: AtomicU64 = AtomicU64::new(0);
     let available = u64::from(support().available);
-    let old = STATE
-        .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |value| {
-            Some(if value & 1 == available {
-                value
-            } else {
-                ((value >> 1).wrapping_add(1) << 1) | available
-            })
-        })
-        .unwrap();
-    if old & 1 == available {
-        old >> 1
-    } else {
-        (old >> 1).wrapping_add(1)
+    // The low bit is availability. Only a transition increments the epoch.
+    let mut state = STATE.load(Ordering::SeqCst);
+    while state & 1 != available {
+        let next = (state & !1).wrapping_add(2) | available;
+        match STATE.compare_exchange_weak(state, next, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => return next >> 1,
+            Err(observed) => state = observed,
+        }
     }
+    state >> 1
 }
 
 #[cfg(target_os = "android")]

@@ -246,6 +246,7 @@ pub(crate) fn encode_activations(
 }
 
 /// 引擎批次 → 线上批次 + F32 块（客户端用）。
+#[cfg(unix)]
 pub(crate) fn encode_batch(batch: &Batch) -> Result<(crate::BatchWire, Vec<u8>)> {
     let mut blob = Vec::new();
     let mut sequences = Vec::with_capacity(batch.sequences.len());
@@ -272,6 +273,7 @@ pub(crate) fn encode_batch(batch: &Batch) -> Result<(crate::BatchWire, Vec<u8>)>
 }
 
 /// 线上形状 + F32 块 → 每个序列的激活。
+#[cfg(unix)]
 pub(crate) fn decode_activations(
     shapes: &[(u64, u64)],
     blob: &[u8],
