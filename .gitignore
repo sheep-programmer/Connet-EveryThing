@@ -1,0 +1,56 @@
+# Rust
+/target/
+/.cet-state/
+/.cet-ui/
+/.cet-client/
+
+# 编出来的原生库（用 scripts/build-core.sh 生成）
+/app/native/
+/app/android/app/src/main/jniLibs/
+
+# Flutter
+/app/build/
+/app/.dart_tool/
+
+# Local builds, sessions and tooling
+/dist/
+/.claude/
+/.superpowers/
+/docs/superpowers/
+/.idea/
+/.vscode/
+/app/android/build/
+__pycache__/
+*.py[cod]
+.venv/
+.studio-python/
+.DS_Store
+*.log
+*.tmp
+/local.properties
+**/.env
+**/.env.*
+!**/.env.example
+
+# Private runtime data and signing material
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.token
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+**/key.properties
+**/signing.properties
+**/id_rsa
+**/id_ed25519
+**/google-services.json
+**/GoogleService-Info.plist

@@ -1,0 +1,21 @@
+[package]
+name = "cet-memx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+aes-gcm.workspace = true
+anyhow.workspace = true
+blake3.workspace = true
+getrandom.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+cet-net = { path = "../cet-net" }
+cet-engine = { path = "../cet-engine" }
+cet-core = { path = "../cet-core" }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CET · 本机工作台</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#f5f7fa;--paper:#fff;--paper-soft:#f8fafc;--ink:#0e1b31;--muted:#40526c;--line:#dbe2eb;--line-strong:#a7b7cc;--on-blue:#fff;
+ --blue:#174fba;--blue-strong:#123d8d;--blue-soft:#e5eeff;--mint:#006854;--mint-soft:#dff5ef;--amber:#873e06;--amber-soft:#fff3dc;--danger:#b53c25;--danger-soft:#fff0eb;
+ --code:#101c2d;--code-ink:#d8e9ff;--shadow:0 10px 30px rgba(32,57,92,.06);--radius:14px;--small-radius:10px;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d131f;--paper:#151f2f;--paper-soft:#192538;--ink:#f2f6ff;--muted:#adbed5;--line:#2a384e;--line-strong:#51637c;--on-blue:#071b3a;--blue:#96c6ff;--blue-strong:#b9dcff;--blue-soft:#213b5e;--mint:#60e3c7;--mint-soft:#123c37;--amber:#ffc66d;--amber-soft:#40311b;--danger:#ff9a86;--danger-soft:#40231f;--code:#0a111c;--code-ink:#d7e9ff;--shadow:0 14px 36px rgba(0,0,0,.2)}}
+html[data-theme="dark"]{--bg:#0d131f;--paper:#151f2f;--paper-soft:#192538;--ink:#f2f6ff;--muted:#adbed5;--line:#2a384e;--line-strong:#51637c;--on-blue:#071b3a;--blue:#96c6ff;--blue-strong:#b9dcff;--blue-soft:#213b5e;--mint:#60e3c7;--mint-soft:#123c37;--amber:#ffc66d;--amber-soft:#40311b;--danger:#ff9a86;--danger-soft:#40231f;--code:#0a111c;--code-ink:#d7e9ff;--shadow:0 14px 36px rgba(0,0,0,.2)}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;min-width:0;max-width:100%;border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);padding:8px 11px;border-radius:10px}
+button{display:inline-flex;gap:7px;align-items:center;justify-content:center;cursor:pointer;font-weight:600;transition:box-shadow .12s}
+button:not(:disabled):hover{background:var(--blue-soft);border-color:var(--blue)}button.primary{background:var(--blue);color:var(--on-blue);border-color:var(--blue)}button.primary:hover:not(:disabled){background:var(--blue-strong);border-color:var(--blue-strong)}button:disabled,button.primary:disabled{background:var(--paper-soft);color:var(--muted);border-color:var(--line);cursor:default}
+svg.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 65%,transparent);outline-offset:2px}[hidden]{display:none!important}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,2.5vw,29px);line-height:1.2;font-weight:720;letter-spacing:-.035em}h2{font-size:16px;line-height:1.35;font-weight:700}p,small,.muted{color:var(--muted)}small{font-size:12px}p{max-width:68ch}.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px}.space{justify-content:space-between}.grow{flex:1 1 170px}
+#gate{min-height:100vh;display:grid;place-items:center;background:var(--bg);padding:24px;position:relative;overflow:hidden}#gate:before{content:"";position:absolute;width:430px;height:430px;border:1px solid color-mix(in srgb,var(--blue) 22%,transparent);border-radius:50%;right:-160px;top:-210px}#gate:after{content:"";position:absolute;width:280px;height:280px;border:1px solid color-mix(in srgb,var(--mint) 24%,transparent);border-radius:50%;left:-160px;bottom:-130px}
+#login{position:relative;z-index:1;width:min(430px,100%);background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}#login>div{padding:28px}#login .brand{background:var(--paper-soft);border-bottom:1px solid var(--line);padding:20px 26px}#login p{margin:11px 0 22px}#login input,#login button{display:block;width:100%;padding:12px;margin:9px 0}#loginmsg{color:var(--danger);min-height:22px}
+.brand{display:flex;align-items:center;gap:11px;color:var(--ink)}.brand svg{width:36px;height:36px;color:var(--blue)}.brand strong{display:block;font:760 21px/1 var(--mono);letter-spacing:.06em}.brand span{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+#app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh;transition:grid-template-columns .18s ease}aside{display:flex;flex-direction:column;gap:24px;padding:22px 14px;background:var(--paper);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow:auto;z-index:2}.nav-label{padding:0 10px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:8px 0 2px}nav{display:grid;gap:3px}nav button,#lock{width:100%;justify-content:flex-start;padding:10px 11px;color:var(--muted);border-color:transparent;background:transparent;text-align:left;font-weight:600}nav button[aria-pressed=true]{background:var(--blue-soft);color:var(--blue);border-color:color-mix(in srgb,var(--blue) 15%,transparent)}nav button[aria-pressed=true] svg{color:var(--blue)}nav button:hover:not(:disabled),#lock:hover:not(:disabled){background:var(--paper-soft);border-color:var(--line)}
+#session{margin-top:auto;display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}.session-tools,.session-row{display:flex;gap:6px}.session-tools button{flex:1 0 auto;white-space:nowrap;padding:8px 7px;color:var(--muted);border-color:transparent;background:transparent;font-size:12px}.session-tools button[aria-pressed=true]{color:var(--blue);background:var(--blue-soft);border-color:color-mix(in srgb,var(--blue) 18%,transparent)}.session-row{align-items:center;justify-content:space-between}.session-row #clock{font:12px/1.3 var(--mono);color:var(--muted);padding-left:6px;white-space:nowrap}.session-row #lock{width:auto;padding:8px 9px}
+main{min-width:0;padding:28px clamp(16px,3vw,52px) 44px;max-width:1600px;width:100%;margin:0 auto}header{margin-bottom:20px;align-items:flex-start!important}header p{margin-top:6px;max-width:70ch}.badge{display:inline-flex;align-items:center;gap:7px;font-size:12px;border-radius:8px;padding:5px 9px;background:var(--mint-soft);color:var(--mint);border:1px solid color-mix(in srgb,var(--mint) 26%,transparent);font-weight:700;white-space:nowrap}.badge:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.share{color:var(--amber);background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 28%,transparent)}
+#notices{color:var(--danger);background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 28%,transparent);border-radius:10px;padding:10px 13px;margin:0 0 14px;overflow-wrap:anywhere}.surface{border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);overflow:hidden;box-shadow:var(--shadow);margin:14px 0 0}.bar{padding:14px 16px}.border{border-bottom:1px solid var(--line)}
+#database>#dbtools{margin:0 0 14px}#dbNote{margin-left:auto;white-space:nowrap}#dbfilters{min-width:0}#dbtools .grow{min-width:min(100%,190px)}#grid{max-height:55vh;overflow:auto;min-height:170px}table{border-collapse:separate;border-spacing:0;width:100%;text-align:left;font:13px/1.5 var(--mono)}td,th{max-width:340px;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 14px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;color:var(--muted);background:var(--paper-soft);font-weight:700;z-index:1}th button{padding:0;border:0;background:transparent;text-align:left;border-radius:3px;color:inherit;font:inherit}tr:hover td{background:var(--blue-soft)}td:first-child{background:var(--paper-soft);color:var(--muted);text-align:right;width:54px}td.null{color:var(--muted);font-style:italic}.toolbar{border-top:1px solid var(--line);padding:12px 16px}
+.code{display:block;background:var(--code);border:0;color:var(--code-ink);resize:vertical;width:100%;border-radius:0;padding:18px 20px;font:14px/1.72 var(--mono);tab-size:4}.code::placeholder{color:color-mix(in srgb,var(--code-ink) 64%,transparent)}.code:focus-visible{outline-offset:-3px}.code::selection{background:#295fa8}#sql{height:100px;min-height:88px}#src{height:38vh;min-height:180px}.empty{display:grid;gap:12px;text-align:center;justify-items:center;padding:48px 14px}.empty svg.icon{color:var(--blue);width:40px;height:40px}.empty p{max-width:52ch}
+#issues:empty{display:none}#issues button{width:100%;border:0;border-top:1px solid var(--line);justify-content:start;text-align:left;border-radius:0;padding:14px 16px}#issues span{color:var(--amber);background:var(--amber-soft);border-radius:6px;padding:2px 8px;font-family:var(--mono)}#sheet{background-color:var(--paper-soft);background-image:radial-gradient(color-mix(in srgb,var(--line-strong) 72%,transparent) 1px,transparent 1px);background-size:14px 14px;padding:22px;min-height:200px;display:grid;place-items:center;overflow:auto}canvas{touch-action:none;max-width:100%;max-height:65vh;height:auto;width:auto;cursor:crosshair;background:#fff;box-shadow:0 4px 18px rgba(10,25,50,.18);display:block}
+#found>div,#events>div{padding:13px 16px;border-bottom:1px solid var(--line);font-family:var(--mono);overflow-wrap:anywhere}#tools{display:flex;gap:7px;flex-wrap:wrap}#tools code{background:var(--blue-soft);color:var(--blue);border-radius:7px;padding:5px 8px;font-size:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:14px;margin:16px 0}.fields label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px;font-weight:650}.fields input,.fields select{width:100%;font-weight:400}#trust,#approve,#tls,#scopes input{accent-color:var(--blue)}#moveForm p,#pickupForm p{margin-top:11px;font-size:13px}#jobs>div,#instances>div,#grantRows>div,#shareRows>div,#shareEvents>div{padding:15px 16px;border-bottom:1px solid var(--line)}.item strong{display:block;font-size:14px;overflow-wrap:anywhere}.item small{display:block;margin:4px 0;overflow-wrap:anywhere}.item .state{background:var(--blue-soft);color:var(--blue);font-size:12px;padding:4px 8px;border-radius:7px;font-weight:700;white-space:nowrap}.item .bad{background:var(--danger-soft);color:var(--danger)}.item .ok{color:var(--mint);background:var(--mint-soft)}.item .warn{color:var(--amber);background:var(--amber-soft)}.isolation{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:9px;padding:4px 8px;border-radius:7px;font-size:12px;font-weight:700}.isolation.ok{color:var(--mint);background:var(--mint-soft);border:1px solid color-mix(in srgb,var(--mint) 26%,transparent)}.isolation.risk{color:var(--danger);background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 34%,transparent)}.track{margin:9px 0;height:6px;border-radius:4px;overflow:hidden;background:var(--paper-soft)}.track div{height:100%;background:var(--blue);border-radius:4px}.item button,#resources button{font-size:12px;padding:6px 9px}#pin,#resumeTarget,#resourceList,#addressNote{overflow-wrap:anywhere}.item .spark{width:180px;max-width:100%;height:54px;background:var(--paper-soft);box-shadow:none;cursor:default;border-radius:7px;touch-action:auto}.data-grid{overflow:auto;max-height:55vh}#sourceGrid td:first-child{text-align:left;width:auto;min-width:86px}.secret{margin:10px 0}.secret input{flex:1 1 180px;font-family:var(--mono);font-size:13px}.output{padding:12px;border-radius:9px;background:var(--code);color:var(--code-ink);white-space:pre-wrap;overflow-wrap:anywhere}.opt-in{padding:12px 14px;border:1px solid color-mix(in srgb,var(--amber) 36%,transparent);background:var(--amber-soft);color:var(--amber);border-radius:10px;margin:12px 0}dialog{max-width:min(480px,94vw);border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--paper);padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.22)}dialog::backdrop{background:rgba(9,20,36,.62)}dialog input{width:100%;margin:16px 0}
+.trend-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.trend-details summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:700}.trend-grid{display:flex;gap:12px;flex-wrap:wrap;padding-top:8px}.trend-grid>div{display:grid;gap:3px}.trend-grid .spark{display:block}#scopes{padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--paper-soft);gap:10px}#scopes label{font-size:12px;color:var(--muted);font-weight:600}
+/* Compact rail keeps the same controls available while giving content more room. */
+html.compact #app{grid-template-columns:78px minmax(0,1fr)}html.compact aside{padding-inline:10px}html.compact aside .brand{justify-content:center}html.compact aside .brand>div,html.compact aside .nav-label,html.compact nav button span,html.compact .session-tools span,html.compact #lock span{display:none}html.compact nav button,html.compact #lock{justify-content:center;padding-inline:8px}html.compact .session-tools button{padding-inline:6px}
+@media(min-width:801px){
+ html.compact .session-tools,html.compact .session-row{display:grid;justify-content:stretch}
+ html.compact #clock{padding:0;text-align:center;white-space:normal}
+ html.compact .session-row #lock{width:100%}
+}
+@media(min-width:801px){#grid{max-height:clamp(220px,calc(100vh - 500px),640px)}td,th{padding-block:8px}.bar{padding-block:12px}}
+@media(max-width:800px){#app{display:block}aside{position:relative;height:auto;display:grid;grid-template-columns:1fr auto;gap:12px 8px;padding:12px;border-right:0;border-bottom:1px solid var(--line)}aside .brand{padding:0}.brand svg{width:30px;height:30px}.brand strong{font-size:18px}.brand span{display:none}nav{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}nav button{justify-content:center;padding:8px 3px;font-size:12px;gap:5px}nav button[aria-pressed=true]{box-shadow:inset 0 -2px var(--blue)}.nav-label{display:none}#session{display:flex;align-items:center;padding:0;border:0;margin:0;gap:4px}.session-tools{order:2}.session-row{order:1}.session-row #clock{display:none}.session-row #lock{padding:7px 8px}main{padding:20px 12px 34px}.bar,.toolbar{padding:11px 12px}.row{gap:7px}header .badge{order:-1}.code{font-size:13px;padding:14px}td,th{min-width:92px;padding:9px}td:first-child,th:first-child{min-width:40px}.empty{padding:32px 12px}#sheet{padding:9px}.item .spark{width:120px;max-width:100%}.item .row{gap:6px}.item,.item .row,.item .grow{min-width:0}#sourceList{max-width:100%}#dbtools{align-items:stretch}#dbtools .grow{flex-basis:100%}#dbtools>button{flex:1}.fields{gap:11px}}
+@media(max-width:800px){
+ #session button{min-width:42px;min-height:42px}
+ .session-tools button{gap:5px}
+ #session #compactToggle span{display:none}
+ nav button{min-height:40px}
+ html.compact nav{grid-template-columns:repeat(9,minmax(0,1fr))}
+ html.compact nav button{padding-inline:0}
+}
+@media(max-width:460px){
+ .session-row #lock span{display:none}
+ #session .session-row #lock{justify-content:center}
+}
+@media(max-width:355px){#themeToggle span{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+
+</style><script>(()=>{try{const m=localStorage.getItem("cet-studio-theme");if(m==="light"||m==="dark")document.documentElement.dataset.theme=m;if(localStorage.getItem("cet-studio-compact")==="1")document.documentElement.classList.add("compact")}catch(_){}})();</script></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<symbol id="logo" viewBox="8 8 92 92"><rect x="8" y="8" width="92" height="92" rx="22" fill="#13283c"/><g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m73 36-19-11-19 11v36l19 11 19-11" stroke="#46c7fa" stroke-width="5"/><path d="m53 44 11 10-11 10" stroke="#ecfaff" stroke-width="5"/></g><g fill="#46c7fa"><circle cx="73" cy="36" r="6"/><circle cx="73" cy="72" r="6"/><circle cx="35" cy="36" r="4.5"/><circle cx="35" cy="72" r="4.5"/></g></symbol>
+<symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10 0 6-6-6-6M14 3l-4 18"/></symbol>
+<symbol id="privacy" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 5 6 10 9 11 3-1 9-6 9-11V6zM8 12l3 3 5-6"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+<symbol id="off" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="M3 20V4h7l3 4h7v3M3 20l4-9h15l-4 9z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M12 9h5m-5 3h5"/></symbol>
+</svg>
+<div id="gate"><form id="login"><div class="brand"><svg><use href="#logo"/></svg><div><strong>CET</strong><span>本机工作台</span></div></div>
+<div><h1>解锁工作台</h1><p>粘贴启动时显示的管理密钥。数据仅在当前设备处理，刷新页面后需重新连接。</p>
+<input id="key" placeholder="管理密钥" type="password" aria-label="管理密钥" autocomplete="off" spellcheck="false" required>
+<button class="primary">进入工作台</button><div id="loginmsg" role="alert"></div></div></form></div>
+<div id="app" hidden>
+<aside>
+<div class="brand"><svg><use href="#logo"/></svg><div><strong>CET</strong><span>本机工作台</span></div></div>
+<nav>
+<div class="nav-label">工作区</div>
+<button data-view="database" aria-pressed="true"><svg class="icon"><use href="#db"/></svg><span>数据浏览</span></button>
+<button data-view="moves"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg><span>传输中心</span></button>
+<button data-view="sources"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v6H4zM4 14h16v6H4zM7 8h2M7 17h2"/></svg><span>数据源</span></button>
+<button data-view="containers"><svg class="icon" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10"/></svg><span>Docker</span></button>
+<button data-view="pickup"><svg class="icon" viewBox="0 0 24 24"><path d="M9 8V6a3 3 0 0 1 6 0v2M4 9h16v12H4zM12 13v4"/></svg><span>临时取件</span></button>
+<button data-view="grants"><svg class="icon" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 1 2-2l7 7v4h-4v-3h-3z"/></svg><span>工具授权</span></button>
+<div class="nav-label">工具</div>
+<button data-view="diagnose"><svg class="icon"><use href="#code"/></svg><span>代码诊断</span></button>
+<button data-view="mask"><svg class="icon"><use href="#privacy"/></svg><span>图片遮盖</span></button>
+<button data-view="audit"><svg class="icon"><use href="#activity"/></svg><span>调用记录</span></button>
+</nav>
+<div id="session"><div class="session-tools"><button id="themeToggle" type="button" aria-pressed="false" title="切换主题"><svg class="icon"><use href="#sun"/></svg><span>主题</span></button><button id="compactToggle" type="button" aria-pressed="false" title="切换窄栏"><svg class="icon"><use href="#sidebar"/></svg><span>窄栏</span></button></div><div class="session-row"><span id="clock" title="剩余时间"></span><button id="lock" type="button"><svg class="icon"><use href="#off"/></svg><span>锁定</span></button></div></div>
+</aside>
+<main>
+<header class="row space"><div><h1 id="title">数据浏览</h1><p id="subtitle"></p></div><span class="badge" id="badge">本机只读</span></header>
+<div id="notices" role="alert" hidden></div>
+<section id="database">
+<div class="row space" id="dbtools"><div class="row grow" id="dbfilters"><select id="tables" aria-label="数据表"></select><input type="search" class="grow" id="filter" placeholder="在当前表搜索…" aria-label="搜索内容"></div><small id="dbNote" class="db-note">尚未加载快照</small>
+<button id="choose"><svg class="icon"><use href="#open"/></svg>打开快照</button><input type="file" id="dbfile" hidden></div>
+<div class="surface empty" id="empty"><svg class="icon"><use href="#db"/></svg><h2>打开 SQLite 快照</h2><p>选择导出的单文件副本。工作台只读取内存里的副本，不会修改源文件。支持非 WAL 模式，最多 64 MiB。</p><button id="pick" class="primary">选择本地文件</button></div>
+<div id="result" hidden>
+<div class="surface"><div id="grid"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<div class="row space toolbar"><small id="count" role="status"></small><div class="row">
+<button id="prev">上一页</button><button id="next">下一页</button>
+<button id="csv"><svg class="icon"><use href="#down"/></svg>导出本页</button></div></div></div>
+<div class="surface"><div class="row space bar"><h2>只读查询</h2><small>单条 SELECT · 最多 50 行</small></div>
+<textarea id="sql" aria-label="查询语句" class="code" spellcheck="false" autocomplete="off"></textarea>
+<div class="row space bar"><small>隐藏常见敏感列和二进制内容。长文本只展示前 512 个字符。</small>
+<div class="row"><button id="reset">返回数据表</button><button class="primary" id="run">执行查询</button></div></div></div>
+</div></section>
+<section id="diagnose" hidden><div class="surface">
+<div class="row space bar"><select id="language" aria-label="语言"><option value="python">Python</option><option value="json">JSON</option><option value="toml">TOML</option></select>
+<div class="row"><button id="chooseCode"><svg class="icon"><use href="#open"/></svg>打开文本</button><input type="file" id="sourcefile" hidden><button id="check" class="primary">检查代码</button></div></div>
+<textarea id="src" class="code" spellcheck="false" autocomplete="off" aria-label="代码文本" placeholder="粘贴文本或打开本地文件，最多 128 KiB。"></textarea>
+<div class="row space bar"><b role="status" id="summary">等待输入</b><button id="clean">清空</button></div>
+<div id="issues"></div></div></section>
+<section id="mask" hidden><div class="surface"><div class="bar row space">
+<div class="row"><button id="choosePic"><svg class="icon"><use href="#open"/></svg>打开图片</button><input type="file" id="picture" accept="image/png,image/jpeg,image/webp" hidden><button id="undo" disabled>撤销</button><button id="dropPic" disabled>清除图片</button></div>
+<button id="save" class="primary" disabled><svg class="icon"><use href="#down"/></svg>导出 PNG</button></div>
+<div id="sheet"><div class="empty" id="hint"><svg class="icon"><use href="#privacy"/></svg><h2>拖动框选需要隐藏的内容</h2><p>支持 PNG、JPEG、WebP。原图保留在浏览器内，导出文件只保留合成后的像素。</p></div><canvas id="preview" hidden></canvas></div>
+<div class="bar row space"><b id="rects" role="status">未选择图片</b><small>导出前请逐处核对，未框选的区域会保留原样。</small></div>
+</div></section>
+<section id="audit" hidden><div class="surface"><div class="row bar space border"><h2>开放给 CET 的工具</h2><button id="refresh">刷新</button></div><div id="tools" class="bar"></div></div>
+<div class="surface">
+<div class="bar row space border"><h2>本机服务配置</h2>
+<button id="configPick"><svg class="icon"><use href="#open"/></svg>读取配置</button>
+<input type="file" id="config" accept=".json,application/json" hidden></div>
+<p class="bar" id="configNote">选择已有的客户端 JSON 配置，只提取可接入的本机地址。不会连接服务、执行命令或导出凭据。</p>
+<div id="watchNote" class="bar muted" hidden></div><div id="watchList"></div>
+<div id="found"></div></div>
+<div class="surface"><div class="bar border row space"><h2>上游调用记录</h2><small>最多保留最近 50 条 · 仅本次运行</small></div><div id="events"></div></div></section>
+<section id="moves" hidden>
+<div class="opt-in" hidden>需要在启动时选择独立工作目录，使用 --workspace 参数。</div>
+<div class="row space"><div class="row"><button id="moveNew" class="primary">＋ 新建传输</button><button id="moveRefresh">刷新</button></div><div class="row"><label>并发 <select id="workers"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>每项限速 <select id="speed"><option value="0">不限速</option><option value="128">128 KiB/s</option><option value="512">512 KiB/s</option><option value="2048">2 MiB/s</option><option value="10240">10 MiB/s</option></select></label><button id="tune">应用</button></div></div>
+<form class="surface bar" id="moveForm" hidden><h2>通过 SFTP 传输</h2>
+<div class="fields"><label>方向<select id="direction"><option value="up">上传到远端</option><option value="down">下载到本机</option></select></label><label>主机<input id="sshHost" required placeholder="主机名或 IP"></label><label>端口<input type="number" id="sshPort" value="22" required></label><label>账号<input id="sshUser" required autocomplete="off"></label>
+<label>本机文件名<input id="moveLocal" list="localNames" placeholder="工作目录中的文件" required></label><label>远端绝对路径<input id="moveRemote" placeholder="/data/report.csv" required></label><label>SSH 密码<input type="password" id="sshSecret" autocomplete="off" required></label></div>
+<datalist id="localNames"></datalist><div class="row"><button type="button" id="probe">读取指纹</button><code id="pin"></code></div>
+<p><label><input id="trust" type="checkbox" required> 我已与主机管理员核对这一指纹</label></p>
+<div class="row"><button class="primary">加入队列</button><small>重启后需重新输入密码。切换页面不会中断传输。</small></div></form>
+<div class="surface"><div class="bar border row space"><h2>任务队列</h2><b id="moveStat" class="badge"></b></div><div id="jobs"></div></div>
+</section>
+<section id="sources" hidden><div class="row space"><select id="sourceList" aria-label="当前数据源"></select><div class="row"><button id="detach">移除连接</button><button class="primary" id="connectDB">＋ 添加数据源</button></div></div>
+<form class="surface bar" id="sourceForm" hidden><h2>只读数据源</h2>
+<div class="fields">
+<label>类型<select id="engine"><option value="postgres">PostgreSQL</option><option value="mysql">MySQL</option><option value="redis">Redis</option></select></label><label>主机<input id="dbHost" value="127.0.0.1" required></label>
+<label>端口<input id="dbPort" type="number" value="5432" required></label><label>数据库或编号<input id="dbName" required></label><label>用户名<input id="dbUser" autocomplete="off"></label><label>密码<input id="dbSecret" type="password" autocomplete="off"></label></div>
+<div class="row"><button class="primary">验证并连接</button><label><input type="checkbox" id="tls" checked> 校验 TLS 证书</label><small>仅回环连接允许关闭 TLS。请使用只读账号。</small></div></form>
+<div class="surface"><div class="bar row"><select id="dbTable" aria-label="数据表或键集合"></select><input class="grow" id="dbQuery" placeholder="筛选表内容或 Redis 键前缀"><button id="queryData">查询</button></div>
+<div class="data-grid" id="sourceGrid"></div><div class="row space bar"><small id="dbInfo">请选择数据源</small><div class="row"><button id="dbBack">上一页</button><button id="dbMore">下一页</button><button id="dbCsv">导出本页</button></div></div></div>
+</section>
+<section id="containers" hidden><div class="opt-in" hidden>启动时需要指定 --docker，且本机引擎应已有 alpine:3.22 镜像。</div>
+<div class="row space"><div class="row"><select id="replicas" aria-label="启动数量"><option value="1">1 个实例</option><option value="2">2 个实例</option><option value="3">3 个实例</option><option value="4">4 个实例</option></select><select id="plan" aria-label="资源配置"><option value="0">0.5 核 · 64 MiB</option><option value="1">1 核 · 256 MiB</option></select><button id="deploy" class="primary">启动沙箱</button></div><button id="dockerRefresh">刷新用量</button></div>
+<div class="surface"><div class="bar row space border"><h2>隔离实例</h2><small>只读根目录 · 无外部网络 · 15 分钟</small></div><div id="instances"></div></div>
+<div class="surface bar" id="logs" hidden><div class="row space"><h2>容器日志</h2><button id="hideLogs">关闭日志</button></div><pre class="output" id="logBody"></pre></div>
+<div class="surface"><div class="row bar border" id="resources"><button data-part="images">镜像</button><button data-part="networks">网络</button><button data-part="volumes">存储卷</button><button data-part="events">变更记录</button></div><div class="bar" id="resourceList"></div></div>
+</section>
+<section id="pickup" hidden><div class="opt-in" hidden>需要在启动时使用 --workspace 指定独立工作目录。</div>
+<form id="pickupForm" class="surface bar"><h2>创建加密取件链接</h2>
+<div class="fields"><label>文件<select id="shareName" required></select></label><label>有效期<select id="ttl"><option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option></select></label><label>允许次数<select id="uses"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label></div>
+<div class="row space"><label><input type="checkbox" id="approve" checked> 每次领取均需我批准</label><button class="primary">生成链接</button></div><p id="addressNote"></p>
+</form>
+<div id="receipt" class="surface bar" hidden><div class="row space"><h2>请分两个渠道发送</h2><button id="hideReceipt">清除显示</button></div><div class="row secret"><button id="copyLink">复制链接</button><input readonly id="url" aria-label="领取链接"></div><div class="row secret"><button id="copyPin">复制口令</button><input readonly id="passcode" type="password" aria-label="八位口令"><button id="reveal">显示</button></div></div>
+<div class="surface"><div class="bar border row space"><h2>等待领取</h2><button id="checkShares">刷新</button></div><div id="shareRows"></div></div>
+<div class="surface"><h2 class="bar border">访问记录</h2><div id="shareEvents"></div></div>
+</section>
+<section id="grants" hidden><form id="grantForm" class="surface bar"><h2>签发临时工具密钥</h2><div class="fields"><label>客户端名称<input id="clientName" required maxlength="50" placeholder="例如开发工具"></label><label>有效期<select id="clientTTL"><option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option></select></label></div>
+<div class="row space"><div id="scopes" class="row"></div><button class="primary">签发密钥</button></div></form>
+<div class="surface bar" id="issued" hidden><p>仅显示本次。配置包含密钥，请只交给已授权的客户端。</p><div class="row secret"><input id="clientKey" type="password" readonly aria-label="工具密钥"><button id="copyGrant">复制密钥</button><button id="copyConfig">复制接入配置</button><button id="hideGrant">清除显示</button></div></div>
+<div class="surface"><div class="bar row space border"><h2>使用中的授权</h2><button id="grantsRefresh">刷新</button></div><div id="grantRows"></div></div></section>
+<dialog id="resumeDialog"><form method="dialog"><h2>恢复 SFTP 任务</h2><p id="resumeTarget"></p><input placeholder="重新输入 SSH 密码" aria-label="重新认证" id="resumeSecret" type="password" autocomplete="off"><div class="row"><button type="button" id="resumeCancel">取消</button><button type="button" id="resumeSubmit" class="primary">认证并继续</button></div></form></dialog>
+</main></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const themeModes=['system','light','dark'];
+let themeMode=(()=>{try{return themeModes.includes(localStorage.getItem('cet-studio-theme'))?localStorage.getItem('cet-studio-theme'):'system'}catch(_){return 'system'}})();
+function applyTheme(mode=themeMode,save=true){themeMode=themeModes.includes(mode)?mode:'system';if(themeMode==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=themeMode;if(save)try{localStorage.setItem('cet-studio-theme',themeMode==='system'?'':themeMode)}catch(_){}const label={system:'跟随系统',light:'浅色',dark:'深色'}[themeMode];const btn=$('themeToggle');if(btn){btn.setAttribute('aria-pressed',String(themeMode!=='system'));btn.title='主题：'+label+'（点击切换）';btn.setAttribute('aria-label',btn.title);const span=btn.querySelector('span');if(span)span.textContent=label}if(typeof redrawTrends==='function')redrawTrends()}
+function applyCompact(on=document.documentElement.classList.contains('compact'),save=true){document.documentElement.classList.toggle('compact',!!on);const btn=$('compactToggle');if(btn){btn.setAttribute('aria-pressed',String(!!on));btn.title=on?'展开导航':'精简导航';btn.setAttribute('aria-label',btn.title)}if(save)try{localStorage.setItem('cet-studio-compact',on?'1':'0')}catch(_){} }
+const node=(tag,txt,cls)=>{const n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;return n};
+for(const action of document.querySelectorAll('nav button, #lock')){
+ const label=action.textContent.trim();
+ action.title=label;
+ action.setAttribute('aria-label',label);
+}
+applyTheme(themeMode,false);applyCompact(document.documentElement.classList.contains('compact'),false);
+$('themeToggle').onclick=()=>applyTheme(themeModes[(themeModes.indexOf(themeMode)+1)%themeModes.length]);
+$('compactToggle').onclick=()=>applyCompact(!document.documentElement.classList.contains('compact'));
+let secret='',deadline=0,table='',offset=0,order='',descending=false,result=null,prevPages=[],view='database',seq=0,healthBusy=false;
+function updateBadge(){
+ const label={sources:'只读连接',containers:'本机引擎',pickup:'加密取件',grants:'独立授权',moves:'工作目录',diagnose:'本机解析',mask:'图片不上传',audit:'本机工具'};
+ $('badge').classList.toggle('share',view==='database'&&shared);
+ $('badge').textContent=label[view]||(shared?'已授权工具读取快照':'数据库仅本机可见')
+}
+let shared=false;
+const captions={
+ grants:'按客户端授予工具。撤销后密钥和关联会话同时失效。',
+ pickup:'文件最多 8 MiB。用口令、领取次数和逐次审批控制访问。',
+ containers:'查看本机资源，管理本次工作台启动的隔离沙箱。',
+ sources:'以只读方式浏览 PostgreSQL、MySQL 和 Redis。',
+ moves:'后台上传与下载，支持暂停、续传和每项限速。',
+ database:'在内存中筛选、排序和查询 SQLite 快照。',
+ diagnose:'检查语法、合并冲突和可能的敏感行。不会执行代码。',
+ mask:'用不透明色块盖住隐私区域，处理过程不会发送图片。',
+ audit:'只记录工具名称、调用时间和结果，不保存参数与返回内容。'
+};
+function warn(msg=''){$('notices').hidden=!msg;$('notices').textContent=msg}
+function task(fn){return async e=>{e?.preventDefault();warn();try{await fn(e)}catch(err){warn(err.message)}}}
+function bind(id,fn){$(id).onclick=task(fn)}
+function lock(){
+ secret='';deadline=0;seq++;dropImage();
+ for(const id of ['src','sql','filter','key'])$(id).value='';
+ for(const id of ['head','body','tables','issues','events','tools','found'])$(id).replaceChildren();
+ $('app').hidden=true;$('gate').hidden=false;location.replace(location.pathname)
+}
+async function api(op,args={},file=null){
+ const response=await fetch(file?'/snapshot':'/api',{method:'POST',cache:'no-store',redirect:'error',credentials:'omit',
+  headers:{Authorization:'Bearer '+secret,'Content-Type':file?'application/octet-stream':'application/json'},
+  body:file||JSON.stringify({op,args})});
+ if(!response.ok){
+   if(deadline&&(response.status===410||response.status===401))lock();
+   const data=await response.json().catch(()=>({}));
+   throw Error(data?.error||'连接失败，请检查管理密钥和有效期')
+ }
+ return response.json()
+}
+function download(blob,name){
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+function tick(){
+ if(!deadline)return;
+ const left=Math.ceil((deadline-Date.now())/1000);
+ if(left<=0){lock();return}
+ $('clock').textContent=Math.floor(left/60)+'分 '+String(left%60).padStart(2,'0')+'秒'
+}
+function status(data){
+ deadline=Date.now()+data.seconds*1000;tick();
+ shared=data.shared;updateBadge();
+ $('tools').replaceChildren(...data.tools.map(t=>node('code',t)));
+ $('events').replaceChildren(...data.events.map(([time,name,failed])=>{
+   const row=node('div','','row space');row.append(node('small',time),node('b',name,'grow'),node('span',failed?'已拒绝':'完成',failed?'badge share':'badge'));return row
+ }));
+ if(!data.events.length)$('events').append(node('p','暂无工具调用记录。','bar'));
+}
+setInterval(tick,1000);
+async function refresh(){
+ if(healthBusy||!deadline)return;healthBusy=true;
+ try{status(await api('status'))}finally{healthBusy=false}
+}
+setInterval(()=>{if(view==='audit')refresh().catch(()=>warn('工作台暂时无法连接'))},5000);
+document.querySelectorAll('nav button').forEach(btn=>btn.onclick=task(async()=>{
+ view=btn.dataset.view;updateBadge();
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ for(const id of Object.keys(captions))$(id).hidden=view!==id;
+ $('title').textContent=btn.textContent;$('subtitle').textContent=captions[view];
+ if(view!=='pickup')hideReceipt();if(view!=='grants')hideGrant();
+ $('dbSecret').value=$('sshSecret').value='';
+ if(view==='audit'){await refresh();await discoverTools()}
+ await openPanel()
+}));
+$('subtitle').textContent=captions.database;
+$('login').onsubmit=async e=>{
+ e.preventDefault();$('loginmsg').textContent='';secret=$('key').value.trim();$('key').value='';
+ try{
+   const data=await api('status');$('gate').hidden=true;$('app').hidden=false;
+   await openData(data)
+ }catch(err){if(deadline)warn(err.message);else{secret='';$('loginmsg').textContent=err.message}}
+};
+$('lock').onclick=lock;bind('refresh',refresh);
+let schema={};
+async function openData(data){
+ status(data);schema=data.tables;seq++;result=null;table='';
+ $('head').replaceChildren();$('body').replaceChildren();$('sql').value='';
+ const tables=Object.keys(schema).sort();
+ $('tables').replaceChildren(...tables.map(t=>new Option(t,t)));
+ $('tables').disabled=$('filter').disabled=!tables.length;
+ $('choose').hidden=data.shared;$('pick').hidden=data.shared;
+ $('empty').hidden=!!tables.length;$('result').hidden=!tables.length;$('dbfilters').hidden=!tables.length;$('dbNote').hidden=!!tables.length;
+ if(tables.length)await changeTable();
+ else if(data.shared)warn('快照中没有可用的普通表')
+}
+const quote=n=>'"'+n.replaceAll('"','""')+'"';
+async function changeTable(){
+ table=$('tables').value;order='';descending=false;$('filter').value='';
+ $('sql').value='SELECT '+schema[table].map(quote).join(', ')+'\nFROM '+quote(table)+'\nLIMIT 50';
+ await page(0,[])
+}
+function display(data,query){
+ result=data;
+ const row=node('tr','');row.append(node('th','#'));
+ for(const name of data.columns){
+   const cell=node('th','');
+   if(query)cell.textContent=name;
+   else{
+     const sort=node('button',name+(order===name?(descending?' ↓':' ↑'):''));
+     sort.onclick=task(()=>{descending=order===name&&!descending;order=name;return page(0,[])});
+     cell.append(sort)
+   }
+   row.append(cell)
+ }
+ $('head').replaceChildren(row);
+ $('body').replaceChildren(...data.rows.map((values,i)=>{
+   const tr=node('tr','');tr.append(node('td',i+1+(query?0:offset)));
+   values.forEach(v=>tr.append(node('td',v===null?'NULL':String(v),v===null?'null':'')));
+   return tr
+ }));
+ $('grid').scrollTo(0,0);
+ $('count').textContent=query?'查询返回 '+data.rows.length+' 行'+(data.more?'，结果已截断':''):
+   data.rows.length?'第 '+(offset+1)+' – '+(offset+data.rows.length)+' 行':'没有匹配的数据';
+ $('prev').disabled=query||!prevPages.length;$('next').disabled=query||!data.more;
+ $('csv').disabled=!data.rows.length
+}
+async function page(at,history){
+ const id=++seq;
+ const data=await api('db_rows',{table,offset:at,limit:12,order,descending,search:$('filter').value});
+ if(id!==seq)return;
+ offset=at;prevPages=history;display(data,false)
+}
+$('tables').onchange=task(changeTable);
+let timer;
+$('filter').maxLength=128;
+$('filter').oninput=()=>{seq++;clearTimeout(timer);timer=setTimeout(task(()=>page(0,[])),260)};
+bind('next',()=>page(offset+result.rows.length,[...prevPages,offset]));
+bind('prev',()=>page(prevPages.at(-1),prevPages.slice(0,-1)));
+bind('reset',changeTable);
+bind('run',async()=>{
+ clearTimeout(timer);const id=++seq;const data=await api('select',{sql:$('sql').value});if(id===seq)display(data,true)
+});
+bind('csv',()=>{
+ const field=v=>{
+  let s=String(v??'');
+  if(typeof v==='string'&&/^\s*[=+@\-＝＋＠－]/u.test(s))s="'"+s;
+  return '"'+s.replaceAll('"','""')+'"'
+ };
+ const lines=[result.columns,...result.rows].map(row=>row.map(field).join(',')).join('\r\n');
+ download(new Blob([lines],{type:'text/csv;charset=utf-8'}),'cet-page.csv')
+});
+$('pick').onclick=$('choose').onclick=()=>$('dbfile').click();
+$('dbfile').onchange=task(async()=>{
+ const f=$('dbfile').files[0];$('dbfile').value='';if(!f)return;
+ if(f.size>67108864)throw Error('快照最多 64 MiB');
+ clearTimeout(timer);seq++;const data=await api('snapshot',{},f);await openData(data);
+ if(!Object.keys(data.tables).length)warn('快照中没有可用的普通表')
+});
+$('configPick').onclick=()=>$('config').click();
+$('config').onchange=task(async()=>{
+ const file=$('config').files[0];$('config').value='';if(!file)return;
+ $('found').replaceChildren();
+ $('configNote').textContent='请选择客户端的 JSON 配置文件。';
+ if(file.size>524288)throw Error('配置文件最多 512 KiB');
+ let doc;
+ try{doc=JSON.parse(await file.text())}catch{throw Error('文件不是有效的 JSON')}
+ const map=doc?.mcpServers??doc?.servers;
+ if(!map||Array.isArray(map)||typeof map!=='object')throw Error('配置中没有找到服务清单');
+ const ports=new Set();
+ for(const entry of Object.values(map)){
+   if(entry?.disabled===true||typeof entry?.url!=='string'||entry.command)continue;
+   const m=/^http:\/\/(?:127\.0\.0\.1|localhost):([1-9]\d{0,4})\/mcp$/.exec(entry.url);
+   if(m&&Number(m[1])<=65535&&m[1]!==location.port)ports.add(m[1])
+ }
+ $('configNote').textContent='找到 '+ports.size+' 个本机地址。复制后在 CET 接入中心添加并选择工具，凭据需单独填写。';
+ for(const port of ports){
+   const address='http://127.0.0.1:'+port+'/mcp';
+   const line=node('div','','row space'),copy=node('button','复制地址');
+   copy.onclick=task(async()=>{await navigator.clipboard.writeText(address);copy.textContent='已复制'});
+   line.append(node('code',address),copy);$('found').append(line)
+ }
+});
+let checkId=0;
+function resetCheck(){checkId++;$('summary').textContent='等待检查';$('issues').replaceChildren()}
+$('src').oninput=$('language').onchange=resetCheck;
+bind('clean',()=>{$('src').value='';resetCheck()});
+$('chooseCode').onclick=()=>$('sourcefile').click();
+$('sourcefile').onchange=task(async()=>{
+ const f=$('sourcefile').files[0];$('sourcefile').value='';if(!f)return;
+ if(f.size>131072)throw Error('文件最多 128 KiB');
+ $('src').value=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+ const ext=f.name.split('.').at(-1).toLowerCase();$('language').value=ext==='json'||ext==='toml'?ext:'python';resetCheck()
+});
+bind('check',async()=>{
+ const source=$('src').value,language=$('language').value;
+ if(!source.trim()||new Blob([source]).size>131072)throw Error('请输入不超过 128 KiB 的文本');
+ const id=++checkId;
+ const r=await api('code_diagnostics',{source,language});if(id!==checkId)return;
+ $('summary').textContent=r.lines+' 行 · '+(r.issues.length?'发现 '+r.issues.length+' 项提示':'未发现问题');
+ $('issues').replaceChildren(...r.issues.map(item=>{
+   const b=node('button','');b.append(node('span',item.line?'第 '+item.line+' 行'+(item.column?' · '+item.column+' 列':''):'全文'),document.createTextNode(item.message));
+   b.onclick=()=>{
+    const lines=source.split('\n'),n=(item.line||1)-1;
+    const start=lines.slice(0,n).reduce((count,l)=>count+l.length+1,0);
+    $('src').focus();$('src').setSelectionRange(start,start+(lines[n]||'').length);
+    $('src').scrollTop=Math.max(0,(n-2)*parseFloat(getComputedStyle($('src')).lineHeight))
+   };
+   return b
+ }))
+});
+const canvas=$('preview'),ctx=canvas.getContext('2d');
+let original,boxes=[],drag=null,imageSeq=0;
+function paint(){
+ if(!original)return;
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(original,0,0);
+ ctx.fillStyle='#12233a';
+ for(const box of boxes)ctx.fillRect(...box);
+ if(drag)ctx.fillRect(...bounds(drag.start,drag.end));
+ $('undo').disabled=$('save').disabled=!boxes.length||!!drag;
+ $('rects').textContent=canvas.width+' × '+canvas.height+' · 已遮盖 '+boxes.length+' 处'
+}
+function dropImage(){
+ imageSeq++;original?.close();original=null;drag=null;boxes=[];canvas.width=1;canvas.height=1;
+ canvas.hidden=true;$('hint').hidden=false;$('save').disabled=$('undo').disabled=$('dropPic').disabled=true;
+ $('rects').textContent='未选择图片'
+}
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return [Math.max(0,Math.min(canvas.width,(e.clientX-r.left)*canvas.width/r.width)),
+         Math.max(0,Math.min(canvas.height,(e.clientY-r.top)*canvas.height/r.height))]
+}
+function bounds([x,y],[u,v]){
+ const left=Math.floor(Math.min(x,u)),top=Math.floor(Math.min(y,v));
+ return [left,top,Math.ceil(Math.max(x,u))-left,Math.ceil(Math.max(y,v))-top]
+}
+$('choosePic').onclick=()=>$('picture').click();
+$('picture').onchange=task(async()=>{
+ const f=$('picture').files[0];$('picture').value='';if(!f)return;
+ if(f.size>16777216||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('请选择 16 MiB 以内的 PNG、JPEG 或 WebP 图片');
+ const id=++imageSeq;const img=await createImageBitmap(f);
+ if(id!==imageSeq){img.close();return}
+ if(img.width*img.height>20000000||Math.max(img.width,img.height)>8192){img.close();throw Error('图片最多 2000 万像素，长边不超过 8192')}
+ dropImage();original=img;canvas.width=img.width;canvas.height=img.height;
+ canvas.hidden=false;$('hint').hidden=true;$('dropPic').disabled=false;paint()
+});
+canvas.onpointerdown=e=>{
+ if(!original||e.button!==0||drag||boxes.length>=256)return;
+ canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,start:point(e),end:point(e)};paint()
+};
+canvas.onpointermove=e=>{if(drag?.id===e.pointerId){drag.end=point(e);paint()}};
+canvas.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return;
+ const box=bounds(drag.start,point(e));drag=null;
+ if(box[2]>=2&&box[3]>=2)boxes.push(box);
+ paint()
+};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;paint()}};
+bind('undo',()=>{boxes.pop();paint()});bind('dropPic',dropImage);
+bind('save',()=>{
+ if(!boxes.length||drag)return;
+ canvas.toBlob(blob=>blob?download(blob,'cet-masked.png'):warn('无法导出，请缩小图片后重试'),'image/png')
+});
+window.addEventListener('pagehide',()=>{secret='';$('src').value='';$('key').value='';dropImage();$('app').hidden=true});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+let features={},dbEntries=[],activeTable='',dbOffset=0,trail=[],pageRows=null,sortField='',desc=false,queryId=0;
+const value=id=>$(id).value, nval=id=>Number(value(id));
+const labelSize=b=>b>1048575?(b/1048576).toFixed(1)+' MiB':b>=1024?(b/1024).toFixed(1)+' KiB':b+' B';
+function action(label,fn,primary=false,focusKey=''){
+ const btn=node('button',label,primary?'primary':'');btn.type='button';
+ if(focusKey)btn.dataset.focusKey=focusKey;
+ btn.onclick=task(async()=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}});return btn
+}
+function rowItem(title,sub,state,css=''){
+ const el=node('div','','item'),line=node('div','','row space'),a=node('div','','grow');
+ a.append(node('strong',title),node('small',sub));line.append(a,node('span',state,'state '+css));el.append(line);return el
+}
+function controls(parent,...children){const div=node('div','','row');div.append(...children);parent.append(div);return div}
+function populate(id,rows,empty){
+ const root=$(id),active=document.activeElement;
+ const key=active&&root.contains(active)?active.dataset.focusKey:'';
+ root.replaceChildren(...rows);if(!rows.length)root.append(node('div',empty,'empty muted'));
+ if(key){const target=[...root.querySelectorAll('[data-focus-key]')].find(el=>el.dataset.focusKey===key);if(target)target.focus({preventScroll:true})}
+}
+function busyForm(id,fn){
+ $(id).onsubmit=task(async()=>{const submit=$(id).querySelector('button.primary');if(submit.disabled)return;
+ submit.disabled=true;try{await fn()}finally{submit.disabled=false}})
+}
+async function modules(){
+ features=await api('features');
+ for(const [id,flag] of [['moves','transfer'],['pickup','pickup'],['containers','docker']]){
+  const panel=$(id);panel.querySelector('.opt-in').hidden=!!features[flag];
+  for(const btn of panel.querySelectorAll('input,button,select'))btn.disabled=!features[flag]
+ }
+ $('localNames').replaceChildren(...features.files.map(f=>new Option(labelSize(f.size),f.name)));
+ const old=value('shareName'),allowed=features.files.filter(f=>f.size<=8388608);
+ $('shareName').replaceChildren(...allowed.map(f=>new Option(f.name+' · '+labelSize(f.size),f.name)));
+ if(allowed.some(f=>f.name===old))$('shareName').value=old;
+ $('addressNote').textContent=features.bridge!==null?(features.bridge?'自管中继已连接 · 工作台仅发起出站连接':'正在等待自管中继连接，请先核对状态'):features.relay?.startsWith('https:')?'指定 HTTPS 取件端已启动，管理台只在本机开放。':'仅限本机预览。对外取件需设置 HTTPS 地址、证书和独立端口。'
+}
+async function discoverTools(){
+ const d=await api('discover');
+ $('watchNote').hidden=!d.configured;
+ $('watchNote').textContent='监测 '+d.configured+' 份配置 · '+d.skipped+' 份无法读取 · 每 10 秒更新';
+ $('watchList').replaceChildren(...d.addresses.filter(u=>u!==location.origin+'/mcp').map(u=>{
+  const row=node('div','','row space bar');
+  row.append(node('code',u),action('复制地址',async()=>{await navigator.clipboard.writeText(u);row.lastChild.textContent='已复制'}));return row
+ }))
+}
+setInterval(()=>{if(deadline&&view==='audit'&&!document.hidden)discoverTools().catch(()=>warn('读取配置失败'))},10000);
+async function openPanel(){
+ if(view==='grants')await loadGrants();
+ if(view==='sources')await listSources();
+ if(['moves','pickup','containers'].includes(view)){
+  await modules();
+  if(view==='moves'&&features.transfer)await moves(true);
+  if(view==='pickup'&&features.pickup)await pickups();
+  if(view==='containers'&&features.docker&&!$('deploy').disabled)await dockerList()
+ }
+}
+let drawing=false;
+async function auto(){
+ if(!deadline||document.hidden||drawing)return;
+ drawing=true;try{
+  if(view==='moves'&&features.transfer)await moves();
+  if(view==='pickup'&&features.pickup)await pickups();
+  if(view==='containers'&&features.docker&&!$('deploy').disabled)await dockerList()
+ }catch(e){warn(e.message)}finally{drawing=false}
+}
+let ticks=0;setInterval(()=>{ticks++;if(view!=='containers'||ticks%5===0)auto()},1500);
+
+let sshFP='',endpoint='',selectedJob='';
+function forgetFP(){sshFP='';endpoint='';$('pin').textContent='';$('trust').checked=false}
+for(const id of ['sshHost','sshPort'])$(id).oninput=forgetFP;
+bind('probe',async()=>{
+ forgetFP();const host=value('sshHost'),port=nval('sshPort');
+ const result=await api('transfer_probe',{host,port});
+ if(host!==value('sshHost')||port!==nval('sshPort'))return;
+ $('pin').textContent=sshFP=result.fingerprint;endpoint=host+':'+port
+});
+bind('moveNew',async()=>{await modules();$('moveForm').hidden=!$('moveForm').hidden;forgetFP();$('sshSecret').value=''});
+busyForm('moveForm',async()=>{
+ if(!sshFP||!$('trust').checked||endpoint!==value('sshHost')+':'+nval('sshPort'))throw Error('请先读取并核对主机指纹');
+ const password=value('sshSecret');$('sshSecret').value='';
+ await api('transfer_add',{host:value('sshHost'),port:nval('sshPort'),fingerprint:sshFP,user:value('sshUser'),password,direction:value('direction'),local:value('moveLocal'),remote:value('moveRemote')});
+ $('moveForm').hidden=true;forgetFP();await moves()
+});
+bind('tune',async()=>{await api('transfer_config',{limit:nval('workers'),kib:nval('speed')});await moves(true)});
+bind('moveRefresh',async()=>{await modules();await moves(true)});
+async function alterJob(id,action,password=''){
+ await api('transfer_change',{id,action,password});await moves()
+}
+bind('resumeCancel',()=>{$('resumeSecret').value='';$('resumeDialog').close()});
+bind('resumeSubmit',async()=>{
+ const password=value('resumeSecret');$('resumeSecret').value='';$('resumeDialog').close();
+ await alterJob(selectedJob,'resume',password)
+});
+$('resumeDialog').onclose=()=>{$('resumeSecret').value=''};
+let queueSeq=0;
+async function moves(config=false){
+ const version=++queueSeq;
+ const listing=await api('transfer_list');if(version!==queueSeq)return;
+ if(config){$('workers').value=listing.limit;$('speed').value=listing.kib}
+ $('moveStat').textContent=listing.active+' / '+listing.limit+' 个并发';
+ const states={running:'传输中',paused:'已暂停',cancelled:'已取消',error:'未完成',done:'已完成',committing:'正在保存',queued:'排队中'};
+ populate('jobs',listing.jobs.map(item=>{
+  const target=item.user+'@'+item.host+':'+item.port+' · '+item.remote;
+  const row=rowItem((item.direction==='up'?'↑ 上传  ':'↓ 下载  ')+item.local,target,states[item.state],
+      item.state==='error'?'bad':item.state==='done'?'ok':'');
+  const ratio=item.size?Math.min(100,100*item.done/item.size):(item.state==='done'?100:0);
+  const track=node('div','','track'),bar=node('div','');bar.style.width=ratio+'%';track.append(bar);row.append(track);
+  const line=controls(row,node('small',labelSize(item.done)+' / '+labelSize(item.size)+' · '+(item.speed?labelSize(item.speed)+'/s · ':'')+item.note,'grow'));
+  if(['queued','running'].includes(item.state))line.append(action('暂停',()=>alterJob(item.id,'pause'),false,'job:'+item.id+':pause'));
+  if(['error','paused'].includes(item.state))line.append(action('继续',()=>{
+    selectedJob=item.id;$('resumeTarget').textContent=item.direction==='up'?item.local+' → '+target:target+' → '+item.local;
+    $('resumeSecret').value='';$('resumeDialog').showModal()
+  },true,'job:'+item.id+':resume'));
+  if(['done','cancelled'].includes(item.state))line.append(action('移除记录',()=>alterJob(item.id,'forget'),false,'job:'+item.id+':forget'));
+  else if(item.state!=='committing')line.append(action('取消',()=>{if(confirm('取消任务并清理本机断点？'))return alterJob(item.id,'cancel')},false,'job:'+item.id+':cancel'));
+  if(item.sha){const hash=node('small','SHA-256  '+item.sha);row.append(hash)}
+  return row
+ }),'暂无传输任务。选择「新建传输」连接一台 SFTP 主机。')
+}
+
+function selectSource(){
+ const item=dbEntries.find(s=>s.id===value('sourceList'));$('dbTable').replaceChildren(...Object.keys(item?.tables||{}).map(n=>new Option(n,n)));
+ $('detach').disabled=!item;$('dbQuery').value='';sortField='';desc=false;return querySource()
+}
+async function listSources(selected){
+ dbEntries=await api('data_list');
+ const previous=selected||value('sourceList');
+ $('sourceList').replaceChildren(...dbEntries.map(i=>new Option(i.engine+' · '+i.label,i.id)));
+ if(dbEntries.some(x=>x.id===previous))$('sourceList').value=previous;
+ $('sourceForm').hidden=!!dbEntries.length;
+ await selectSource()
+}
+$('sourceList').onchange=task(selectSource);
+$('dbTable').onchange=task(()=>{sortField='';desc=false;return querySource()});
+$('engine').onchange=()=>{$('dbPort').value=({postgres:5432,mysql:3306,redis:6379})[value('engine')];$('dbName').value=value('engine')==='redis'?'0':''};
+bind('connectDB',()=>{$('sourceForm').hidden=false;$('dbSecret').value=''});
+busyForm('sourceForm',async()=>{
+ const password=value('dbSecret');$('dbSecret').value='';
+ const attached=await api('data_attach',{engine:value('engine'),host:value('dbHost'),port:nval('dbPort'),user:value('dbUser'),database:value('dbName'),tls:$('tls').checked,password});
+ await listSources(attached.id)
+});
+bind('detach',async()=>{await api('data_remove',{id:value('sourceList')});await listSources()});
+bind('queryData',()=>querySource());
+bind('dbBack',()=>querySource(trail.at(-1),trail.slice(0,-1)));
+bind('dbMore',()=>querySource(pageRows.next,[...trail,dbOffset]));
+bind('dbCsv',()=>{
+ const csv=[pageRows.columns,...pageRows.rows].map(row=>row.map(cell=>{
+  let t=String(cell??'');if(/^\s*[+\-=@＋－＝＠]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'
+ }).join(',')).join('\r\n');download(new Blob([csv],{type:'text/csv'}),'cet-readonly.csv')
+});
+async function querySource(offset=0,past=[]){
+ const id=value('sourceList'),table=value('dbTable'),version=++queryId;
+ $('dbCsv').disabled=$('dbBack').disabled=$('dbMore').disabled=true;
+ $('sourceGrid').replaceChildren();$('dbInfo').textContent='暂无可见数据表';
+ if(!id||!table)return;
+ const data=await api('data_page',{id,table,offset,order:sortField,descending:desc,search:value('dbQuery')});
+ if(version!==queryId)return;
+ trail=past;dbOffset=offset;pageRows=data;
+ const t=node('table',''),head=node('tr',''),body=node('tbody','');
+ for(const field of data.columns){
+  const h=node('th','');
+  if(dbEntries.find(v=>v.id===id).engine==='redis')h.textContent=field;
+  else h.append(action(field+(sortField===field?(desc?' ↓':' ↑'):''),()=>{desc=sortField===field&&!desc;sortField=field;return querySource()}));head.append(h)
+ }
+ t.append(head,body);
+ for(const r of data.rows){const row=node('tr','');for(const v of r)row.append(node('td',v===null?'NULL':v));body.append(row)}
+ $('sourceGrid').append(t);$('dbInfo').textContent='第 '+(trail.length+1)+' 页 · '+data.rows.length+' 行 · 最多显示 512 字符'+(data.truncated?' · 本批有省略':'');
+ $('dbCsv').disabled=!data.rows.length;$('dbBack').disabled=!trail.length;$('dbMore').disabled=!data.more
+}
+
+let resource='images',inventory,containerSeq=0;
+const dockerOpen=new Set();
+function resourceRows(){
+ for(const b of $('resources').children){const k=b.dataset.part;b.classList.toggle('primary',resource===k);b.textContent=b.textContent.split(' · ')[0]+' · '+inventory[k].length}
+ $('resourceList').replaceChildren(...inventory[resource].map(i=>node('pre',i,'muted')));
+ if(!inventory[resource].length)$('resourceList').textContent='暂无记录'
+}
+for(const btn of $('resources').children)btn.onclick=()=>{resource=btn.dataset.part;if(inventory)resourceRows()};
+function themeColor(name,fallback){return getComputedStyle(document.documentElement).getPropertyValue(name).trim()||fallback}
+function drawSpark(el,history,index,color){
+ const g=el.getContext('2d');g.clearRect(0,0,el.width,el.height);g.strokeStyle=themeColor('--line-strong','#d5e3fa');g.lineWidth=1;
+ for(let y=18;y<105;y+=25){g.beginPath();g.moveTo(0,y);g.lineTo(360,y);g.stroke()}
+ if(!history.length)return;
+ const points=history.map((p,i)=>[352-(history.length-1-i)*7,98-p[index]*.9]);
+ g.strokeStyle=color;g.fillStyle=color;g.lineWidth=3;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ g.beginPath();g.arc(...points.at(-1),5,0,Math.PI*2);g.fill()
+}
+function spark(history,index,color){
+ const el=node('canvas','','spark');el.width=360;el.height=108;el.dataset.sparkIndex=index;el._history=history;
+ el.setAttribute('aria-label',(index?'内存':'CPU')+' 用量趋势');drawSpark(el,history,index,color);return el
+}
+function redrawTrends(){
+ document.querySelectorAll('canvas.spark').forEach(el=>{const i=Number(el.dataset.sparkIndex);drawSpark(el,el._history||[],i,i?themeColor('--mint','#09776a'):themeColor('--blue','#175cd1'))})
+}
+const systemScheme=window.matchMedia('(prefers-color-scheme: dark)');
+const onSystemScheme=()=>{if(themeMode==='system')redrawTrends()};
+if(systemScheme.addEventListener)systemScheme.addEventListener('change',onSystemScheme);else if(systemScheme.addListener)systemScheme.addListener(onSystemScheme);
+const dockerStates={
+ running:['运行中','ok'],paused:['已暂停','ok'],restarting:['重启中','warn'],created:['已创建',''],exited:['已退出','bad'],dead:['已停止','bad'],removing:['清理中','warn']
+};
+function showDocker(data){
+ for(const d of $('instances').querySelectorAll('details[data-container-id]'))if(d.open)dockerOpen.add(d.dataset.containerId);
+ inventory=data;resourceRows();
+ populate('instances',data.rows.map(r=>{
+  const raw=String(r.status||'unknown').toLowerCase(),meta=dockerStates[raw]||['状态未知','warn'];
+  const row=rowItem(r.name,r.cpu+' CPU · '+r.mem+' MiB · '+r.pids+' 个进程',meta[0],meta[1]);row.dataset.containerId=r.id;
+  const isolation=node('div',r.isolated===true?'隔离配置正常':'请检查隔离配置','isolation '+(r.isolated===true?'ok':'risk'));row.append(isolation);
+  const line=controls(row),last=r.history.at(-1)||[0,0];
+  line.append(node('small','实际用量 · '+(r.used??'—'),'grow'));
+  const send=async operation=>{
+   const n=++containerSeq;
+   const result=await api('docker_change',{id:r.id,action:operation});if(n!==containerSeq)return;
+   if(operation==='logs'){$('logBody').textContent=result.output||'暂无日志';$('logs').hidden=false}else showDocker(result)
+  };
+  line.append(action('日志',()=>send('logs'),false,'container:'+r.id+':logs'));
+  if(raw==='running')line.append(action('暂停',()=>send('pause'),false,'container:'+r.id+':pause'));
+  else if(raw==='paused')line.append(action('恢复',()=>send('unpause'),true,'container:'+r.id+':resume'));
+  if(!['exited','dead','removing'].includes(raw))line.append(action('结束',()=>{if(confirm('结束并删除本次沙箱？'))return send('stop')},false,'container:'+r.id+':stop'));
+  const details=document.createElement('details');details.className='trend-details';details.dataset.containerId=r.id;details.open=dockerOpen.has(String(r.id));details.addEventListener('toggle',()=>details.open?dockerOpen.add(String(r.id)):dockerOpen.delete(String(r.id)));
+  details.append(node('summary','资源趋势'));const trend=node('div','','trend-grid');
+  for(const [idx,color] of [[0,themeColor('--blue','#175cd1')],[1,themeColor('--mint','#09776a')]]){const box=node('div','');box.append(node('small',(idx?'内存 ':'CPU ')+last[idx].toFixed(2)+'%'),spark(r.history||[],idx,color));trend.append(box)}
+  details.append(trend);row.append(details);return row
+ }),'当前没有工作台沙箱。可按上方配置一次启动 1 至 4 个。')
+}
+async function dockerList(){const n=++containerSeq;const data=await api('docker_list');if(n===containerSeq)showDocker(data)}
+bind('hideLogs',()=>{$('logBody').textContent='';$('logs').hidden=true});
+bind('dockerRefresh',dockerList);
+bind('deploy',async()=>{
+ $('deploy').disabled=true;
+ try{const n=++containerSeq;const data=await api('docker_launch',{count:nval('replicas'),large:value('plan')==='1'});if(n===containerSeq)showDocker(data)}
+ finally{$('deploy').disabled=false}
+});
+let currentReceipt='';
+function hideReceipt(){currentReceipt='';$('receipt').hidden=true;$('url').value=$('passcode').value='';$('passcode').type='password';$('reveal').textContent='显示'}
+bind('hideReceipt',hideReceipt);
+bind('reveal',()=>{const hide=$('passcode').type==='text';$('passcode').type=hide?'password':'text';$('reveal').textContent=hide?'显示':'隐藏'});
+bind('copyLink',()=>navigator.clipboard.writeText(value('url')));
+bind('copyPin',()=>navigator.clipboard.writeText(value('passcode')));
+busyForm('pickupForm',async()=>{
+ const result=await api('pickup_new',{name:value('shareName'),minutes:nval('ttl'),count:nval('uses'),approval:$('approve').checked});
+ hideReceipt();currentReceipt=result.id;$('url').value=result.link;$('passcode').value=result.code;$('receipt').hidden=false;await pickups()
+});
+bind('checkShares',async()=>{await modules();await pickups()});
+async function pickups(){
+ const data=await api('pickup_list');
+ if(currentReceipt&&!data.items.some(i=>i.id===currentReceipt))hideReceipt();
+ populate('shareRows',data.items.map(s=>{
+  const row=rowItem(s.name,'编号 '+s.id.slice(0,8)+' · 还可领取 '+s.left+' 次 · '+s.seconds+' 秒',
+    s.pending?(s.approved?'已批准':'请求 '+s.challenge):(s.approval?'逐次审批':'口令领取'));
+  const send=async action=>{await api('pickup_decide',{id:s.id,action,challenge:s.challenge});await pickups()};
+  const line=controls(row);
+  if(s.pending&&!s.approved)line.append(action('同意一次',()=>send('allow'),true,'share:'+s.id+':allow:'+String(s.challenge||'none')),action('拒绝',()=>send('deny'),false,'share:'+s.id+':deny:'+String(s.challenge||'none')));
+  line.append(action('撤销分享',()=>send('revoke'),false,'share:'+s.id+':revoke'));return row
+ }),'没有尚未到期的链接');
+ populate('shareEvents',data.events.map(([time,id,what])=>node('div',time+'  ·  '+id+'  ·  '+what,'muted')),'暂无访问记录')
+}
+function hideGrant(){$('issued').hidden=true;$('clientKey').value=''}
+bind('hideGrant',hideGrant);
+bind('copyGrant',()=>navigator.clipboard.writeText(value('clientKey')));
+bind('copyConfig',()=>navigator.clipboard.writeText(JSON.stringify({mcpServers:{cet:{url:location.origin+'/mcp',headers:{Authorization:'Bearer '+value('clientKey')}}}},null,2)));
+bind('grantsRefresh',loadGrants);
+async function loadGrants(){
+ const info=await api('status'),clients=await api('clients');
+ $('scopes').replaceChildren(...info.tools.map(name=>{
+  const label=node('label',''),input=document.createElement('input');input.type='checkbox';input.value=name;
+  label.append(input,document.createTextNode(' '+({code_diagnostics:'代码诊断',transfer_summary:'传输统计',pickup_summary:'取件统计',sandbox_summary:'沙箱统计',db_catalog:'快照目录',db_rows:'快照数据'}[name]||name)));return label
+ }));
+ populate('grantRows',clients.map(c=>{
+  const row=rowItem(c.label,c.tools.join(' · '),c.sessions+' 个会话 · '+c.seconds+' 秒','ok');
+  controls(row,action('撤销授权',async()=>{if(!confirm('撤销这个客户端的全部会话？'))return;await api('revoke',{id:c.id});hideGrant();await loadGrants()}));return row
+ }),'没有生效的工具密钥')
+}
+busyForm('grantForm',async()=>{
+ const tools=[...$('scopes').querySelectorAll('input:checked')].map(i=>i.value);
+ const reply=await api('issue',{label:value('clientName'),tools,minutes:nval('clientTTL')});
+ $('clientName').value='';$('clientKey').value=reply.token;$('issued').hidden=false;await loadGrants()
+});
+</script></body></html>

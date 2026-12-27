@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remote_accessibility_name">CET 远程控制</string>
+    <string name="remote_accessibility_description">用于你批准的远程会话：点击、滑动、输入普通文字与系统导航。每次远端控制仍需你在 CET 内批准。可随时在此关闭。</string>
+</resources>

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=CET Probe
+Exec=/usr/bin/python3 /work/scripts/a11y/cet-probe.py
+Terminal=false

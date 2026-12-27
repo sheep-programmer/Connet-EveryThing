@@ -1,0 +1,44 @@
+[package]
+name = "cet-core"
+description = "CET 节点运行时、领域服务和演示适配器"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cet-api = { path = "../cet-api" }
+serde.workspace = true
+serde_json.workspace = true
+
+anyhow.workspace = true
+blake3.workspace = true
+base64 = "0.22"
+cap-std.workspace = true
+cet-storage = { path = "../cet-storage" }
+cet-audit = { path = "../cet-audit" }
+cet-auth = { path = "../cet-auth" }
+cet-apps = { path = "../cet-apps" }
+cet-display = { path = "../cet-display" }
+cet-input = { path = "../cet-input" }
+cet-metrics = { path = "../cet-metrics" }
+cet-hw = { path = "../cet-hw" }
+cet-pod = { path = "../cet-pod" }
+cet-sandbox = { path = "../cet-sandbox" }
+cet-pty = { path = "../cet-pty" }
+cet-net = { path = "../cet-net" }
+cet-plan = { path = "../cet-plan" }
+cet-model = { path = "../cet-model" }
+cet-engine = { path = "../cet-engine" }
+cet-fabric = { path = "../cet-fabric" }
+cet-gateway = { path = "../cet-gateway" }
+tokio.workspace = true
+iroh-base = { version = "1.4.1", features = ["key"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true
+cet-fabric = { path = "../cet-fabric", features = ["shaper"] }
+cet-memx = { path = "../cet-memx" }

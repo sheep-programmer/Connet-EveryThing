@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "connections": [
+    {
+      "label": "本机工作站",
+      "transport": "daemon",
+      "data_dir": "../.cet-state"
+    },
+    {
+      "label": "远程算力节点",
+      "transport": "quic",
+      "executable": "../target/debug/cet",
+      "peer_file": "../.cet-client/host-address.json",
+      "mesh_key": "../.cet-client/endpoint.key",
+      "token_file": "../.cet-client/worker.token"
+    }
+  ]
+}

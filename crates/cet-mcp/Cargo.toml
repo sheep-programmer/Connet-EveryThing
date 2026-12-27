@@ -1,0 +1,15 @@
+[package]
+name = "cet-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+cet-api = { path = "../cet-api" }
+cet-apps = { path = "../cet-apps" }
+cet-auth = { path = "../cet-auth" }
+
+[dev-dependencies]
+tempfile.workspace = true

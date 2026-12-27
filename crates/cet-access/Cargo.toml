@@ -1,0 +1,18 @@
+[package]
+name = "cet-access"
+description = "独立的目录授权组件，供分开更新桌面核心的安装包使用"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+cet-pod = { path = "../cet-pod" }
+
+[dev-dependencies]
+tempfile.workspace = true

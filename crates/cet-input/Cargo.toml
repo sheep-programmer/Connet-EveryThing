@@ -1,0 +1,13 @@
+[package]
+name = "cet-input"
+description = "CET 远程输入注入边界：只接受已校验的有界事件，平台不支持时失败即关闭"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+cet-api = { path = "../cet-api" }
+
+[dev-dependencies]

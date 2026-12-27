@@ -1,0 +1,36 @@
+[package]
+name = "cet-ffi"
+description = "CET 核心的 C ABI（JSON 进、JSON 出），供 Flutter 通过 dart:ffi 在五个平台上加载"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+cet-pod = { path = "../cet-pod" }
+cet-api = { path = "../cet-api" }
+cet-core = { path = "../cet-core" }
+serde_json.workspace = true
+serde.workspace = true
+anyhow.workspace = true
+
+[target.'cfg(any(target_os = "android", target_os = "macos", target_os = "ios"))'.dependencies]
+cet-net = { path = "../cet-net" }
+tokio.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+cet-display = { path = "../cet-display" }
+cet-input = { path = "../cet-input" }
+base64 = "0.22"
+
+[dev-dependencies]
+tempfile.workspace = true
+cet-display = { path = "../cet-display" }
+cet-input = { path = "../cet-input" }
+
+[target.'cfg(target_os = "android")'.dev-dependencies]
+libc = "0.2"

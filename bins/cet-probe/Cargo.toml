@@ -1,0 +1,11 @@
+[package]
+name = "cet-probe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cet-display = { path = "../../crates/cet-display" }
+cet-input = { path = "../../crates/cet-input" }
+cet-api = { path = "../../crates/cet-api" }

@@ -1,0 +1,15 @@
+[package]
+name = "cet-metrics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+sysinfo.workspace = true
+cet-api = { path = "../cet-api" }
+cet-hw = { path = "../cet-hw" }
+
+[dev-dependencies]
+tempfile.workspace = true

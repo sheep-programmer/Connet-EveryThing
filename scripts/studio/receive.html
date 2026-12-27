@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CET · 临时取件</title>
+<style>
+:root{
+ color-scheme:light;--canvas:#f5f7fa;--paper:#fff;--inset:#edf1f6;--edge:#dbe2eb;--rule:#a7b7cc;
+ --ink:#0e1b31;--sub:#40526c;--accent:#174fba;--on:#fff;--soft:#e5eeff;--ok:#006854;--mint:#dff5ef;--error:#a30f37;
+ --shadow:0 18px 50px -26px #20355338,0 2px 4px #192a4206;
+}
+@media(prefers-color-scheme:dark){
+ :root{color-scheme:dark;--canvas:#0d131f;--paper:#151f2f;--inset:#101925;--edge:#2a384e;--rule:#51637c;
+ --ink:#f2f6ff;--sub:#adbed5;--accent:#96c6ff;--on:#071b3a;--soft:#213b5e;--ok:#60e3c7;--mint:#103831;--error:#ff9bab;
+ --shadow:0 18px 50px -26px #0009}
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--canvas);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,30px);line-height:1.3;letter-spacing:-.04em;font-weight:650}
+p,small,footer{color:var(--sub)}small,footer{font-size:13px}
+[hidden]{display:none!important}
+input,select,button{min-width:0;min-height:40px;border-radius:10px;border:1px solid var(--rule);font:inherit;font-size:14px;padding:8px 13px;background:var(--paper);color:var(--ink)}
+button{border-color:var(--edge);font-weight:550;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.primary{background:var(--accent);color:var(--on);border-color:transparent}
+button:disabled{cursor:default;background:var(--inset);color:var(--sub);border-color:var(--edge)}
+input::placeholder{color:var(--sub);opacity:1}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(hover:hover){button:enabled:hover{border-color:var(--accent)}button.primary:enabled:hover{filter:brightness(1.08)}}
+@media(pointer:coarse){input,select,button{min-height:44px;font-size:16px}}
+.brand{display:inline-flex;align-items:center;gap:9px;font-size:18px;letter-spacing:-.04em;line-height:1;font-weight:720}
+.brand svg{display:block;width:32px;height:32px}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.flag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:550;color:var(--sub)}
+.flag:before{content:"";display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px}
+.good{color:var(--ok)}.error{color:var(--error)}
+.sheet{border:1px solid var(--edge);background:var(--paper);border-radius:20px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+.entry{margin:auto;width:min(100%,440px);padding:clamp(22px,5vw,36px)}
+.entry h1{margin:24px 0 9px}
+.entry p{font-size:14px;line-height:1.75}
+.entry label{display:block;font-weight:600;font-size:14px;margin:22px 0 8px}
+.entry input,.entry button{width:100%;min-height:48px;font-size:16px}
+.entry button{margin:16px 0 0}
+.entry footer{margin-top:20px;padding-top:16px;border-top:1px solid var(--edge)}
+.center{display:grid;place-items:center;padding:24px 16px;min-height:100vh;min-height:100svh}
+.route{width:100%;display:block;margin:26px auto 0;color:var(--accent)}
+.notice{font-size:14px;overflow-wrap:anywhere}
+.notice:not(:empty){padding:12px 14px;border-radius:10px;background:var(--inset);margin-top:16px}
+@media(max-width:420px){.entry{padding:20px}.route{margin-top:16px}.entry h1{margin-top:18px}}
+
+#code{letter-spacing:.46em;text-indent:.46em;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
+#code::placeholder{color:var(--rule)}
+</style></head>
+<body class="center"><main class="sheet entry">
+<div class="banner"><span class="brand"><svg viewBox="8 8 92 92" aria-hidden="true"><rect x="8" y="8" width="92" height="92" rx="22" fill="#13283c"/><g stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m73 36-19-11-19 11v36l19 11 19-11" stroke="#46c7fa" stroke-width="5"/><path d="m53 44 11 10-11 10" stroke="#ecfaff" stroke-width="5"/></g><g fill="#46c7fa"><circle cx="73" cy="36" r="6"/><circle cx="73" cy="72" r="6"/><circle cx="35" cy="36" r="4.5"/><circle cx="35" cy="72" r="4.5"/></g></svg>CET</span><span class="flag good">加密取件</span></div>
+<svg class="route" viewBox="0 0 360 98" aria-hidden="true" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+ <defs><pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".95" fill="var(--rule)" opacity=".6"/></pattern></defs>
+ <rect width="360" height="98" fill="url(#dots)"/>
+ <path d="M56 49h248" stroke="currentColor" stroke-dasharray="3 6"/>
+ <g stroke="currentColor" fill="var(--paper)"><rect x="28" y="24" width="50" height="50" rx="14"/><rect x="282" y="24" width="50" height="50" rx="14"/>
+ <path d="M44 37h12l7 7v17H44zM55 37v8h8M49 50h9m-9 5h6M294 53l4-11h18l4 11v7h-26zM294 52h8l2 3h6l2-3h8"/>
+ <path d="M304 47h6M120 45l4 4-4 4m114-8 4 4-4 4" fill="none"/></g>
+ <circle cx="180" cy="49" r="42" fill="var(--paper)" stroke="var(--edge)"/>
+ <circle cx="180" cy="49" r="34" fill="var(--soft)"/>
+ <g stroke="currentColor" stroke-width="2.4"><rect x="167" y="45" width="26" height="20" rx="5" fill="var(--paper)"/><path d="M172 45v-6a8 8 0 0 1 16 0v6m-8 8v5"/></g>
+</svg>
+<h1>领取分享文件</h1>
+<p>输入发送方单独提供的八位口令。需要审批时，请与发送方核对请求编号。</p>
+<form>
+ <label for="code">取件口令</label>
+ <input id="code" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" aria-label="取件口令" autocomplete="off" required placeholder="········">
+ <button class="primary">申请领取</button>
+</form>
+<div id="msg" class="notice" role="status"></div>
+<footer>请勿转发链接。刷新页面后，需要重新打开原链接。</footer>
+</main>
+<script>
+const [id,token,key]=location.hash.slice(1).split('.');
+history.replaceState(null,'','/');
+const msg=document.querySelector('#msg'),button=document.querySelector('button'),input=document.querySelector('input');
+function announce(text,kind=''){
+ msg.className='notice '+kind;msg.textContent=text;
+}
+if(!key||!token||!id||!crypto.subtle){
+ input.disabled=button.disabled=true;
+ announce('链接不完整或连接不安全。请从发送方提供的完整链接重新打开。','error');
+}
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ if(button.disabled)return;
+ input.disabled=button.disabled=true;
+ button.textContent='正在验证…';announce('');
+ const code=input.value;input.value='';
+ let ticket='';
+ try{
+  if(!key||!token||!id||!crypto.subtle)throw Error('请通过完整的安全链接打开');
+  const aes=await crypto.subtle.importKey('raw',Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+  for(let i=0;i<48;i++){
+   const r=await fetch('/pickup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,token,code,ticket}),credentials:'omit',redirect:'error'});
+   if(r.status===202){ticket=await r.text();button.textContent='等待审批…';announce('等待发送方批准 · 请求编号 '+ticket.slice(0,8));await new Promise(ok=>setTimeout(ok,2000));continue}
+   if(r.status!==200)throw Error(({403:'链接或口令错误',409:'请求已拒绝或另有领取请求',410:'链接已失效或次数已用完'})[r.status]||'无法领取');
+   const bytes=new Uint8Array(await r.arrayBuffer());
+   const content=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(id)},aes,bytes.slice(12));
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content]));a.download=decodeURIComponent(r.headers.get('X-File-Name'));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+   button.textContent='已领取';announce('已验证下载内容 · '+a.download,'good');return
+  }
+  throw Error('审批已超时')
+ }catch(e){
+  announce(e instanceof TypeError || e instanceof DOMException?'连接中断或文件验证失败，请联系发送方。':e.message,'error');
+  input.disabled=button.disabled=false;button.textContent='重新申请';input.focus();
+ }
+};
+</script></body></html>

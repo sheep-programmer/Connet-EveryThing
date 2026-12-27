@@ -1,0 +1,88 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/cet-api",
+    "crates/cet-hw",
+    "crates/cet-fabric",
+    "crates/cet-memx",
+    "crates/cet-plan",
+    "crates/cet-model",
+    "crates/cet-engine",
+    "crates/cet-gateway",
+    "crates/cet-audit",
+    "crates/cet-metrics",
+    "crates/cet-net",
+    "crates/cet-pod",
+    "crates/cet-display",
+    "crates/cet-input",
+    "crates/cet-apps",
+    "crates/cet-sandbox",
+    "crates/cet-storage",
+    "crates/cet-auth",
+    "crates/cet-mcp",
+    "bins/cet",
+    "crates/cet-core",
+    "crates/cet-ffi",
+    "crates/cet-access",
+    "crates/cet-pty",
+    "bins/cetd",
+    "bins/cet-provider",
+    "bins/cet-probe",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+rust-version = "1.91"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+blake3 = "1"
+aes-gcm = "0.10"
+anyhow = "1"
+getrandom = "0.3"
+rusqlite = { version = "0.37", features = ["bundled"] }
+sysinfo = { version = "0.37", default-features = false, features = ["system", "network", "disk", "apple-sandbox"] }
+cap-std = "3.4"
+wasmi = "0.46"
+fs2 = "0.4"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal", "net", "io-util"] }
+iroh = { version = "1.4.1", default-features = false, features = ["tls-ring"] }
+iroh-mdns-address-lookup = "0.6.1"
+clap = { version = "4", features = ["derive"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind" # FFI 边界用 catch_unwind 兜底，不能用 abort
+
+# The release profile favours size. These crates run the hot loops of the KV cache and the memory
+# pool (float conversion, hashing, encryption), where speed matters more than a few KiB.
+[profile.release.package.cet-engine]
+opt-level = 3
+[profile.release.package.cet-memx]
+opt-level = 3
+[profile.release.package.blake3]
+opt-level = 3
+[profile.release.package.aes]
+opt-level = 3
+[profile.release.package.aes-gcm]
+opt-level = 3
+[profile.release.package.ghash]
+opt-level = 3
+[profile.release.package.polyval]
+opt-level = 3
+[profile.release.package.ctr]
+opt-level = 3
+[profile.release.package.cipher]
+opt-level = 3
+
+# Keep the FFI symbol table intact. Stripping the cdylib at link time can
+# leave __LINKEDIT misaligned and dyld then rejects the signed macOS bundle.
+[profile.release.package.cet-ffi]
+strip = "none"

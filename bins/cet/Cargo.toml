@@ -1,0 +1,26 @@
+[package]
+name = "cet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cet-api = { path = "../../crates/cet-api" }
+cet-auth = { path = "../../crates/cet-auth" }
+cet-mcp = { path = "../../crates/cet-mcp" }
+anyhow.workspace = true
+cap-std.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+clap.workspace = true
+cet-net = { path = "../../crates/cet-net" }
+cet-memx = { path = "../../crates/cet-memx" }
+tokio.workspace = true
+base64 = "0.22"
+blake3.workspace = true
+fs2.workspace = true
+libc = "0.2"
+
+[target.'cfg(any(target_os = "android", target_os = "linux", target_os = "macos"))'.dependencies]
+rustix = { version = "1", features = ["fs"] }

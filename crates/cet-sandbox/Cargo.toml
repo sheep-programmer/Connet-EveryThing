@@ -1,0 +1,20 @@
+[package]
+name = "cet-sandbox"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+wasmi.workspace = true
+cet-api = { path = "../cet-api" }
+serde.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+libc = "0.2"
+sysinfo.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

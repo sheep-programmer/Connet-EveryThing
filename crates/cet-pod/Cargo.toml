@@ -1,0 +1,23 @@
+[package]
+name = "cet-pod"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+cap-std.workspace = true
+blake3.workspace = true
+same-file = "1.0"
+cet-api = { path = "../cet-api" }
+
+[target.'cfg(windows)'.dependencies]
+cap-primitives = "=3.4.6"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true

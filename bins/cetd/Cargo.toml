@@ -1,0 +1,30 @@
+[package]
+name = "cetd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cet-core = { path = "../../crates/cet-core" }
+cet-api = { path = "../../crates/cet-api" }
+cet-auth = { path = "../../crates/cet-auth" }
+cet-mcp = { path = "../../crates/cet-mcp" }
+cet-net = { path = "../../crates/cet-net" }
+anyhow.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+cet-model = { path = "../../crates/cet-model" }
+tokio.workspace = true
+clap.workspace = true
+cet-fabric = { path = "../../crates/cet-fabric", features = ["shaper"] }
+cet-memx = { path = "../../crates/cet-memx" }
+cet-gateway = { path = "../../crates/cet-gateway" }
+cet-plan = { path = "../../crates/cet-plan" }
+cet-engine = { path = "../../crates/cet-engine" }
+blake3.workspace = true
+
+[dev-dependencies]
+cet-model = { path = "../../crates/cet-model" }
+tempfile.workspace = true
+iroh-base = { version = "1.4.1", features = ["key"] }

@@ -1,0 +1,19 @@
+[package]
+name = "cet-provider"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cet-engine = { path = "../../crates/cet-engine" }
+cet-model = { path = "../../crates/cet-model" }
+clap.workspace = true
+
+[dev-dependencies]
+cet-core = { path = "../../crates/cet-core" }
+cet-fabric = { path = "../../crates/cet-fabric" }
+cet-net = { path = "../../crates/cet-net" }
+blake3.workspace = true
+iroh-base = { version = "1.4.1", features = ["key"] }
+tempfile.workspace = true

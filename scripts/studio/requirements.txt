@@ -1,0 +1,5 @@
+paramiko==4.0.0
+psycopg[binary]==3.3.11
+PyMySQL==1.2.4
+redis==8.2.1
+cryptography==51.0.1

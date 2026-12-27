@@ -1,0 +1,5 @@
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) CET_NATIVE
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
+CET_SDK[sdk=iphonesimulator*] = iphonesimulator
+CET_SDK[sdk=iphoneos*] = iphoneos
+OTHER_LDFLAGS = $(inherited) -Xlinker -force_load -Xlinker "$(SRCROOT)/Flutter/CetLibraries/$(CET_SDK).a" -Wl,-export_dynamic -framework Security -framework SystemConfiguration -framework CoreFoundation -framework Network -framework CoreServices -lresolv -lz -lc++ -liconv

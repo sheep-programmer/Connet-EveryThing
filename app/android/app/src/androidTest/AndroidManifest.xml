@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <application android:label="CET 音频验收" android:allowAudioPlaybackCapture="true">
+        <activity android:name="dev.cet.qa.ToneActivity" android:exported="true" />
+        <service android:name="dev.cet.qa.ToneService" android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+    </application>
+</manifest>
